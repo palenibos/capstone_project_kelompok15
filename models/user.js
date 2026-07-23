@@ -13,13 +13,59 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      User.hasMany(models.Cuisine, {
+        foreignKey: "authorId"
+      });
     }
   }
   User.init({
     username: DataTypes.STRING,
-    email: DataTypes.STRING,
-    password: DataTypes.STRING
-  }, {
+    email: {
+      type: DataTypes.STRING,
+      unique: true,
+      allowNull: false, 
+      validate: {
+        isEmail: {
+          args: true,
+          msg: "harus dalam format email"
+        },
+        notnull  : {
+          args: true,
+          msg: "email tidak boleh kosong"
+        },
+        notEmpty: {
+          args: true,
+          msg: "email tidak boleh kosong"
+        },     
+      },
+    },
+    
+    password:{
+    type: DataTypes.STRING,
+    allowNull: false,
+    validate: {
+    notnull  : {
+      args: true,
+      msg: "password tidak boleh kosong"
+    },
+    notEmpty: {
+      args: true,
+      msg: "password tidak boleh kosong"
+    },
+    min: {
+      args: 5,
+      msg: "password minimal 5 karakter"
+    },
+  },
+
+    role: {
+      type: DataTypes.STRING,
+      defaultValue: "staff"
+    },
+
+    phoneNumber: DataTypes.STRING,
+    address: DataTypes.STRING,
+  }, 
     sequelize,
     modelName: 'User',
     Hooks: {
