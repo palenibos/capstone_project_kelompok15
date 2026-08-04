@@ -1,11 +1,15 @@
-const express = require('express');
-const app = express()
-const port = 3000
+const express = require("express");
+const cuisineRouter = require("./routers/cuisineRouter");
 
-app.get('/', (req, res) => {
-  res.send('Hello World!')
-})
+const app = express();
+const port = process.env.PORT || 3000;
+const router = express.Router();
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
+app.use("/", router);
 
 app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`)
-})
+  console.log(`Example app listening on port ${port}`);
+});
