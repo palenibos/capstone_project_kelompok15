@@ -7,9 +7,7 @@ router.get("/", (req, res) => {
     res.send("Hello, World!");
 });
 
-// router.get("/login", (req, res) => {
-//     res.send("Anda Akan segera login");
-// });
-
 router.post("/register", UserController.addUser);
+router.post("/login", UserController.login);
+
 module.exports = router;

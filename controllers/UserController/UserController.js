@@ -1,8 +1,48 @@
-const { User } = require("../../models"); // Ini untuk mengimpor model user dari folder models
+const { User } = require("../../models");
+const { comparePassword, hashPassword } = require("../../helpers/bcrypt");
+const { signToken } = require("../../helpers/jwt");
 
 class UserController { //syntax class untuk membuat class UserController API
+  static async login(req, res, next){
+    try{
+      
+      const {email, password} = req.body //Object distracted yang digunakan untuk mengambil data dari query parameter pada request
+      
+      if(!email) {
+        return res
+        .status(400)
+        .json({message: "email cannot be empty"})
+      }
+  
+      if(!password) {
+        return res
+        .status(400)
+        .json({message: "password cannot be empty"})
+      }
+      
+      let loginInfo = await User.findOne({
+        where: {
+          email
+        }
+      });
+
+      if(!loginInfo || !comparePassword(password, loginInfo.password)) {
+        return res.status(401)
+        .json({message: "Invalid email or password"})
+      }
+        
+      res.status(200).json({
+        access_token: signToken({id: loginInfo})
+      });
+
+    }catch (error) {
+      res.status(500).json({error: "Internal Server Error"})
+      
+    }
+  }
   static async addUser(req, res) {
     try { //try catch untutk menangani error yang mungkin terjadi saat mengambil data user dari database
+
       const { username, email, password, phonenumber, address} = 
       req.body; //Object distracted yang digunakan untuk mengambil data dari query parameter pada request 
 
@@ -20,6 +60,7 @@ class UserController { //syntax class untuk membuat class UserController API
         
       });
     } catch (error) {
+
       console.error(error); //console.error untuk menampilkan error yang terjadi pada server di console log
       res.status(500).json({ error: "Internal Server Error" }); //kode status http 500 yang menandakan bahwa terjadi kesalahan pada server saat memproses permintaan. Dan di dalam json nya ada error yang berisi "Internal Server Error" yang menandakan bahwa terjadi kesalahan pada server saat memproses permintaan.
 
