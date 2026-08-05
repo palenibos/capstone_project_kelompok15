@@ -2,69 +2,72 @@ const { User } = require("../../models");
 const { comparePassword, hashPassword } = require("../../helpers/bcrypt");
 const { signToken } = require("../../helpers/jwt");
 
-class UserController { //syntax class untuk membuat class UserController API
-  static async login(req, res, next){
-    try{
-      
-      const {email, password} = req.body //Object distracted yang digunakan untuk mengambil data dari query parameter pada request
-      
-      if(!email) {
-        return res
-        .status(400)
-        .json({message: "email cannot be empty"})
+class UserController { // syntax class untuk membuat class UserController API
+
+  static async login(req, res, next) {
+    try {
+
+      const { email, password } = req.body; // Object destructuring yang digunakan untuk mengambil data dari request
+
+      if (!email) {
+        throw ({ name: "Bad Request Email" });
       }
-  
-      if(!password) {
-        return res
-        .status(400)
-        .json({message: "password cannot be empty"})
+
+      if (!password) {
+        throw ({ name: "Bad Request Password" });
       }
-      
+
       let loginInfo = await User.findOne({
         where: {
           email
         }
       });
 
-      if(!loginInfo || !comparePassword(password, loginInfo.password)) {
-        return res.status(401)
-        .json({message: "Invalid email or password"})
+      if (!loginInfo || !(await comparePassword(password, loginInfo.password))) {
+        throw ({ name: "Unauthorized Incorrect" });
       }
-        
+
       res.status(200).json({
-        access_token: signToken({id: loginInfo})
+        access_token: signToken({ id: loginInfo.id })
       });
 
-    }catch (error) {
-      res.status(500).json({error: "Internal Server Error"})
-      
+    } catch (error) {
+      next(error);
     }
   }
-  static async addUser(req, res) {
-    try { //try catch untutk menangani error yang mungkin terjadi saat mengambil data user dari database
 
-      const { username, email, password, phonenumber, address} = 
-      req.body; //Object distracted yang digunakan untuk mengambil data dari query parameter pada request 
 
-      const registerinfo = await User.create({ //asycn await untuk memberi tahu ke sequelize 
+  static async addUser(req, res, next) {
+    try { // try catch untuk menangani error yang mungkin terjadi saat mengambil data user dari database
+
+      const {
+        username,
+        email,
+        password,
+        phonenumber,
+        address
+      } = req.body;
+
+      const registerinfo = await User.create({
         username,
         email,
         password,
         phonenumber,
         address,
-      }); // Dan berikut ini di atas adalah untuk membuat data yang di perlukan untuk User.create() yang digunakan untuk membuat data baru pada tabel user di database
+      });
 
-      res.status(200).json({ // Ini ada responds dari permintaan res/req kita (Karena di setiap RestfullAPI itu ada responds dan request) yang di kirimkan ke client. Dan res.status(200) untuk add user yang barusan sudah berhasil dan ada lampiran balasan dari respond yaitu berbentuk data JSON isinya adalah dibawah ini
+      res.status(200).json({
         id: registerinfo.id,
         email: registerinfo.email,
-        
       });
+
     } catch (error) {
 
-      console.error(error); //console.error untuk menampilkan error yang terjadi pada server di console log
-      res.status(500).json({ error: "Internal Server Error" }); //kode status http 500 yang menandakan bahwa terjadi kesalahan pada server saat memproses permintaan. Dan di dalam json nya ada error yang berisi "Internal Server Error" yang menandakan bahwa terjadi kesalahan pada server saat memproses permintaan.
+      console.error(error);
 
+      next(error);
     }
   }
 }
-  module.exports = UserController;
+
+module.exports = UserController;
