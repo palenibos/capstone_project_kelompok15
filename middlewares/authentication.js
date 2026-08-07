@@ -24,9 +24,15 @@ const authentication = async (req, res, next) => {
     }
 
     req.user = {
-      id: user.id,
-      role: user.role
-    };
+  id: user.id,
+  role: user.role
+};
+
+console.log("=== AUTHENTICATION BERHASIL ===");
+console.log("User ID:", user.id);
+console.log("Role:", user.role);
+
+next();
 
     // next();
 
