@@ -5,7 +5,7 @@
     "description": "When a craving hits for those two all-beef patties it’s time to stop thinking about what’s on a Big Mac® and take a bite.",
     "price": 35000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_BigMac_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 1,
+    "categoryId": 1,
     "authorId": 1
   },
   {
@@ -14,7 +14,7 @@
     "description": "The McDonald's Double Cheeseburger features two 100% pure all beef patties seasoned with just a pinch of salt and pepper.",
     "price": 310000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202411_0004-999_DoubleCheeseburger_Alt_McValueRegistered_1564x1564?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 1,
+    "categoryId": 1,
     "authorId": 1
   },
   {
@@ -23,7 +23,7 @@
     "description": "The Egg McMuffin® is a breakfast sandwich made with a freshly cracked egg, Canadian bacon, and melted American cheese, all served on a toasted English muffin.",
     "price": 25000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_EggMcMuffin_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 2,
+    "categoryId": 2,
     "authorId": 1
   },
   {
@@ -32,7 +32,7 @@
     "description": "McDonald's Chicken McNuggets® are made with 100% white meat chicken, seasoned and breaded to perfection, then cooked to a golden brown.",
     "price": 40000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_McNuggets_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 3,
+    "categoryId": 3,
     "authorId": 1
   },
   {
@@ -41,7 +41,7 @@
     "description": "McDonald's World Famous Fries® are made from 100% real potatoes, cut into the perfect shape, and cooked to a golden crisp.",
     "price": 20000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_Fries_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 4,
+    "categoryId": 4,
     "authorId": 1
   },
   {
@@ -50,7 +50,7 @@
     "description": "Coca-Cola® is a classic carbonated soft drink that has been enjoyed for over a century. It is known for its refreshing taste and iconic branding.",
     "price": 15000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_CocaCola_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 5,
+    "categoryId": 5,
     "authorId": 1
   },
   {
@@ -59,7 +59,7 @@
     "description": "McDonald's Apple Pie is a classic dessert made with a flaky pastry crust and filled with sweet, spiced apple filling.",
     "price": 18000,
     "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_ApplePie_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "CategoryId": 6,
+    "categoryId": 6,
     "authorId": 1
   }
 ]

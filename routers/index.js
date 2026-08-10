@@ -2,17 +2,36 @@ const express = require("express");
 const router = express.Router();
 
 const UserController = require("../controllers/UserController/UserController.js");
-const authentication = require("../middlewares/authentication.js")
-const addUserAuthorization= require("../middlewares/authorization")
-const errorHandler = require("../middlewares/errorHandler")
+const CategoryController = require("../controllers/CategoryController/CategoryController");
+const CuisineController = require("../controllers/CuisineController/CuisineController");
+const authentication = require("../middlewares/authentication.js");
+const { authorization } = require("../middlewares/authorization");
+const errorHandler = require("../middlewares/errorHandler");
 
 
 router.get("/", (req, res) => {
-    res.send("Hello, World!");
+  res.send("Hello, World!");
 });
+
+
+router.get("/Category", CategoryController.fetchAllCategory);
+router.get("/menu/:id", CuisineController.getCuisineById);
+router.get("/category/:id", CategoryController.getCategoryById);
+router.get("/user/:id", UserController.getUserById);
+
+
 router.post("/login", UserController.login);
-router.use(authentication)
-router.post("/add-user", addUserAuthorization, UserController.addUser);
+
+
+router.use(authentication);
+
+router.get("/u/:id", UserController.getUserById);
+router.post("/add-user", authorization, UserController.addUser);
+router.post("/add-food", CuisineController.addNewCuisine);
+router.put("/menu/:id", authorization, CuisineController.updateCuisineById);
+router.delete("/menu/:id", authorization, CuisineController.deleteCuisineById);
+
 router.use(errorHandler);
+
 
 module.exports = router;

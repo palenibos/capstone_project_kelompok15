@@ -1,11 +1,28 @@
-module.exports = async function addUserAuthorization(req, res, next) {
+const { Cuisine } = require("../models");
+
+const authorization = async (req, res, next) => {
   try {
-    if (req.user.role !== "Admin") 
-        return res.status(401).json({ message: "Unauthorized" });
-    next();
+    let { id } = req.params;
+
+    if (req.user.role === "Admin") {
+      next();
+    } else {
+      let cuisine = await Cuisine.findByPk(id);
+    
+
+    if (!cuisine) {
+      throw { name: "Not Found Cuisine" };
+    }
+
+    if ((cuisine.authorId == req.user.id)) {
+      next();
+    } else {
+      throw { name: "Forbidden" };
+    }}
   } catch (error) {
-    console.log(">>>>>>>>>>>>>", error);
-    res.status(500).json({ message: "Internal Server Error" }); 
+    console.log(error)
+    next(error);
   }
 };
-  
+
+module.exports = { authorization };

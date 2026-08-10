@@ -2,29 +2,29 @@ const { User } = require("../../models");
 const { comparePassword, hashPassword } = require("../../helpers/bcrypt");
 const { signToken } = require("../../helpers/jwt");
 
-class UserController { // syntax class untuk membuat class UserController API
+class UserController {
 
   static async login(req, res, next) {
     try {
 
-      const { email, password } = req.body; // Object destructuring yang digunakan untuk mengambil data dari request
+      const { email, password } = req.body;
 
       if (!email) {
-        throw ({ name: "Bad Request Email" });
+        throw { name: "Bad Request Email" };
       }
 
       if (!password) {
-        throw ({ name: "Bad Request Password" });
+        throw { name: "Bad Request Password" };
       }
 
-      let loginInfo = await User.findOne({
+      const loginInfo = await User.findOne({
         where: {
           email
         }
       });
 
       if (!loginInfo || !(await comparePassword(password, loginInfo.password))) {
-        throw ({ name: "Unauthorized Incorrect" });
+        throw { name: "Unauthorized Incorrect" };
       }
 
       res.status(200).json({
@@ -38,7 +38,7 @@ class UserController { // syntax class untuk membuat class UserController API
 
 
   static async addUser(req, res, next) {
-    try { // try catch untuk menangani error yang mungkin terjadi saat mengambil data user dari database
+    try {
 
       const {
         username,
@@ -68,6 +68,26 @@ class UserController { // syntax class untuk membuat class UserController API
       next(error);
     }
   }
+
+  static async getUserById(req, res, next) {
+    try {
+
+      const { id } = req.params;
+
+      const user = await User.findByPk(id);
+
+      if (!user) {
+        throw { name: "Not Found User" };
+      }
+
+      res.status(200).json(user);
+
+    } catch (error) {
+      console.log(error);
+      next(error);
+    }
+  }
+
 }
 
 module.exports = UserController;

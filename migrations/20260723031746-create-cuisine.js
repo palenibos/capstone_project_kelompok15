@@ -71,17 +71,17 @@ module.exports = {
         },
       },
 
-      CategoryId: {
+      categoryId: {
         type: Sequelize.INTEGER,
         allowNull: false,
         validate: {
           notNull: {
             args: true,
-            msg: "CategoryId makanan tidak boleh kosong"
+            msg: "categoryId makanan tidak boleh kosong"
           },
           notEmpty: {
             args: true,
-            msg: "CategoryId makanan tidak boleh kosong"
+            msg: "categoryId makanan tidak boleh kosong"
           },
         },
 
