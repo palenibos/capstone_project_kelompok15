@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "authorId"
       });
       Cuisine.belongsTo(models.Category, {
-        foreignKey: "CategoryId",  
+        foreignKey: "categoryId",  
       });
     }
   }
@@ -26,7 +26,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "name makanan tidak boleh kosong"
         },
@@ -43,7 +43,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "description makanan tidak boleh kosong"
         },
@@ -60,7 +60,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "price makanan tidak boleh kosong"
         },
@@ -76,7 +76,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "imgUrl makanan tidak boleh kosong"
         },
@@ -87,18 +87,18 @@ module.exports = (sequelize, DataTypes) => {
         },  
     },
     
-    CategoryId:
+    categoryId:
     {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
-          msg: "CategoryId makanan tidak boleh kosong"
+          msg: "categoryId makanan tidak boleh kosong"
         },
         notEmpty: {   
           args: true,
-          msg: "CategoryId makanan tidak boleh kosong"
+          msg: "categoryId makanan tidak boleh kosong"
         }, 
         },  
     },
@@ -108,7 +108,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "authorId makanan tidak boleh kosong"
         },

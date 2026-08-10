@@ -22,7 +22,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        notnull  : {
+        notNull  : {
           args: true,
           msg: "name tidak boleh kosong"
         },
