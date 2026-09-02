@@ -1,114 +1,74 @@
 const { Cuisine } = require("../../models");
 
 class CuisineController {
+  // Method untuk GET /menu
+  static async fetchAllCuisine(req, res, next) {
+    try {
+      const cuisines = await Cuisine.findAll();
+      res.status(200).json(cuisines);
+    } catch (error) {
+      next(error);
+    }
+  }
 
+  // Method untuk GET /menu/:id
   static async getCuisineById(req, res, next) {
     try {
       const { id } = req.params;
-
-      let cuisine = await Cuisine.findByPk(id);
-
-      if (!cuisine) {
-        throw { name: "Not Found Cuisine" };
-      }
-
+      const cuisine = await Cuisine.findByPk(id);
+      if (!cuisine) throw { name: "NotFound" };
       res.status(200).json(cuisine);
-
     } catch (error) {
-      console.log(error);
       next(error);
     }
   }
 
+  // Method untuk POST /add-food
   static async addNewCuisine(req, res, next) {
     try {
-      const newFood = await Cuisine.create({
-        ...req.body,
-        authorId: req.user.id
-      });
-
-      res.status(201).json({
-        message: `${req.body.name} added to the Cuisine Database!`,
-        newFood
-      });
-
-    } catch (error) {
-      console.log("ERROR ADD FOOD >>>", error);
-      next(error);
-    }
-  }
-
-  static async updateCuisineById(req, res, next) {
-    try {
-      const { id } = req.params;
-
-      const {
+      const { name, description, price, imgUrl, categoryId } = req.body;
+      const newCuisine = await Cuisine.create({
         name,
         description,
         price,
         imgUrl,
-        categoryId
-      } = req.body;
-
-      let cuisine = await Cuisine.findByPk(id);
-
-      if (!cuisine) {
-        throw { name: "Not Found Cuisine" };
-      }
-
-      let updatedCuisine = await Cuisine.update(
-        {
-          name,
-          description,
-          price,
-          imgUrl,
-          categoryId
-        },
-        {
-          where: {
-            id
-          },
-          returning: true
-        }
-      );
-
-      res.status(200).json({
-        message: `${name} updated successfully`,
-        updatedCuisine: updatedCuisine[1][0]
+        categoryId,
+        authorId: req.user.id
       });
-
+      res.status(201).json(newCuisine);
     } catch (error) {
-      console.log("ERROR UPDATE FOOD >>>", error);
       next(error);
     }
   }
 
-  static async deleteCuisineById(req, res, next) {
-  try {
-    const { id } = req.params;
+  // Method untuk PUT /menu/:id
+  static async updateCuisineById(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { name, description, price, imgUrl, categoryId } = req.body;
+      const cuisine = await Cuisine.findByPk(id);
+      if (!cuisine) throw { name: "NotFound" };
 
-    let cuisine = await Cuisine.findByPk(id);
-
-    if (!cuisine) {
-      throw { name: "Not Found Cuisine" };
+      await cuisine.update({ name, description, price, imgUrl, categoryId });
+      res.status(200).json({ message: "Cuisine updated successfully" });
+    } catch (error) {
+      next(error);
     }
-
-    let deletedCuisine = await Cuisine.destroy({
-      where: {
-        id
-      }
-    });
-
-    res.status(200).json({
-      message: `${cuisine.name} deleted successfully`,
-      deletedCuisine
-    });
-
-  } catch (error) {
-    console.log("ERROR DELETE FOOD >>>", error);
-    next(error);
   }
-}
+
+  // Method untuk DELETE /menu/:id
+  static async deleteCuisineById(req, res, next) {
+    try {
+      const { id } = req.params;
+      const cuisine = await Cuisine.findByPk(id);
+      if (!cuisine) throw { name: "NotFound" };
+
+      await cuisine.destroy();
+      res.status(200).json({ message: "Cuisine deleted successfully" });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = CuisineController;
