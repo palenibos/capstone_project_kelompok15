@@ -1,6 +1,11 @@
 const { app, request, tokenUntuk, auth } = require("./helpers");
 const { sequelize } = require("../models");
 afterAll(async () => {
+  // Kembalikan akun seed yang diubah tes ini agar tes file lain tidak terpengaruh.
+  const { hashPassword } = require("../helpers/bcrypt");
+  await sequelize.query(`UPDATE "Users" SET "fullName"='Budi Santoso', username='budi.santoso' WHERE email='budi@kosanmantan.id'`);
+  await sequelize.query(`UPDATE karyawan SET jabatan='Barista', jam_masuk_jadwal='08:00' WHERE id_pengguna=(SELECT id FROM "Users" WHERE email='budi@kosanmantan.id')`);
+  await sequelize.query(`UPDATE "Users" SET password=:hash WHERE email='dewi@kosanmantan.id'`, { replacements: { hash: hashPassword("password123") } });
   await sequelize.query(`DELETE FROM karyawan WHERE id_pengguna IN (SELECT id FROM "Users" WHERE email='fani@kosanmantan.id')`);
   await sequelize.query(`DELETE FROM "Users" WHERE email='fani@kosanmantan.id'`);
 });
