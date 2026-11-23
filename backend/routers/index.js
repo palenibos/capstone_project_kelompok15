@@ -20,7 +20,6 @@ router.get("/menu", CuisineController.fetchAllCuisine);
 
 router.get("/menu/:id", CuisineController.getCuisineById);
 router.get("/category/:id", CategoryController.getCategoryById);
-router.get("/user/:id", UserController.getUserById);
 
 router.post("/login", UserController.login);
 

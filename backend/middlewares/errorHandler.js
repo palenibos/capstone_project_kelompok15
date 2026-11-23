@@ -1,34 +1,27 @@
-module.exports = function errorHandler(error, req, res, next) { 
-    let status = error.status || 500;
-    let message = error.message || "Internal Server Error";
+// Penanganan error terpusat. Controller melempar { name, message? } dengan name:
+// BadRequest (400), Unauthorized (401), Forbidden (403), NotFound (404).
+const STATUS = {
+  BadRequest: [400, "Permintaan tidak valid"],
+  Unauthorized: [401, "Silakan login terlebih dahulu"],
+  Forbidden: [403, "Anda tidak memiliki akses"],
+  NotFound: [404, "Data tidak ditemukan"],
+};
 
-    switch (error.name) {
-        case "InvalidInput":
-            status = 400;
-            message = "Email or Password is required";
-            break;
-        case "SequelizeValidationError":
-            status = 400;
-            message = error.errors[0].message;
-            break;
-        case "InvalidUser":
-            status = 401;
-            message = "Invalid Email or Password";
-            break;
-        case "Invalid Token":
-        case "JsonWebTokenError":
-            status = 401;
-            message = "Unauthenticated";
-            break;
-        case "Forbidden":
-            status = 403;
-            message = "You are not authorized";
-            break;
-        case "NotFound":
-            status = 404;
-            message = "Data not found";
-            break;
-    }
-    res.status(status).json({ message });
-    
+module.exports = function errorHandler(error, req, res, next) {
+  if (STATUS[error.name]) {
+    const [status, pesanBawaan] = STATUS[error.name];
+    return res.status(status).json({ message: error.message || pesanBawaan });
+  }
+
+  switch (error.name) {
+    case "SequelizeValidationError":
+    case "SequelizeUniqueConstraintError":
+      return res.status(400).json({ message: error.errors[0].message });
+    case "JsonWebTokenError":
+    case "TokenExpiredError":
+      return res.status(401).json({ message: "Token tidak valid" });
+  }
+
+  console.error(error);
+  res.status(500).json({ message: "Terjadi kesalahan pada server" });
 };

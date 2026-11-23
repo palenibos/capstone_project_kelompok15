@@ -11,7 +11,7 @@ const authorization = async (req, res, next) => {
     
 
     if (!cuisine) {
-      throw { name: "Not Found Cuisine" };
+      throw { name: "NotFound" };
     }
 
     if ((cuisine.authorId == req.user.id)) {
@@ -20,7 +20,6 @@ const authorization = async (req, res, next) => {
       throw { name: "Forbidden" };
     }}
   } catch (error) {
-    console.log(error)
     next(error);
   }
 };
