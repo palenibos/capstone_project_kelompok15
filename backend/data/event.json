@@ -1,0 +1,26 @@
+[
+  {
+    "nama_event": "Live Music Akustik",
+    "jenis_event": "Live Music",
+    "offset_hari": -40,
+    "keterangan": "Penampilan akustik band kampus"
+  },
+  {
+    "nama_event": "Promo Gajian",
+    "jenis_event": "Promo",
+    "offset_hari": -12,
+    "keterangan": "Diskon menu kopi untuk pelanggan setia"
+  },
+  {
+    "nama_event": "Guest Star: Barista Tamu",
+    "jenis_event": "Guest Star",
+    "offset_hari": 5,
+    "keterangan": "Barista tamu menyajikan menu spesial"
+  },
+  {
+    "nama_event": "Live Music Akhir Tahun",
+    "jenis_event": "Live Music",
+    "offset_hari": 20,
+    "keterangan": "Live music menyambut akhir tahun"
+  }
+]
