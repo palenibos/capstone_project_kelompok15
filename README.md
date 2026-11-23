@@ -29,12 +29,18 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
    cp frontend/.env.example frontend/.env
    ```
 
-   Isi `JWT_SECRET` di `backend/.env`. Koneksi database ada di `backend/config/config.json` (bagian `development`), sesuaikan username dan password PostgreSQL kamu.
+   Isi `backend/.env`: `JWT_SECRET`, serta koneksi PostgreSQL (`DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT`). Pengguna PostgreSQL perlu hak membuat database.
 
-3. Buat database, tabel, dan data awal:
+3. Buat database, tabel, dan data contoh:
 
    ```bash
    npm run db:setup
+   ```
+
+   Untuk menghapus dan membuat ulang database dari awal:
+
+   ```bash
+   npm --prefix backend run db:reset
    ```
 
 4. Jalankan backend dan frontend di dua terminal:
@@ -49,16 +55,21 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
 
 5. Buka http://localhost:5173
 
-Akun awal (admin) ada di `backend/data/users.json`.
+Akun awal ada di `backend/data/users.json`.
+
+## Pengujian
+
+```bash
+npm test
+```
+
+Tes backend memakai database terpisah (`<DB_NAME>_test`) yang dibuat ulang setiap kali tes dijalankan, jadi data development tidak tersentuh.
 
 ## Konfigurasi
 
 | Variabel | File | Fungsi |
 |---|---|---|
 | `PORT` | `backend/.env` | Port backend (default 3000) |
-| `JWT_SECRET` | `backend/.env` | Kunci penanda tanda tangan token login |
+| `JWT_SECRET` | `backend/.env` | Kunci untuk menandatangani token login |
+| `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | `backend/.env` | Koneksi PostgreSQL (default nama database `kosan_mantan_db`) |
 | `VITE_API_URL` | `frontend/.env` | Alamat backend yang dipanggil frontend |
-
-## Catatan
-
-- Password database di `backend/config/config.json` masih tertulis langsung di kode. Sebaiknya dipindah ke `.env` sebelum repo ini dipublikasikan.
