@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import Footer from "../components/Footer/Footer";
+import AkunHeader from "../components/AkunHeader";
 
 export default function MainLayout() {
   const location = useLocation();
@@ -143,16 +144,8 @@ export default function MainLayout() {
               })}
             </nav>
 
-            <div className="hidden lg:flex items-center gap-3 pl-4 border-l border-red-800/60 shrink-0">
-              <div className="w-10 h-10 rounded-2xl bg-amber-400 text-red-950 flex items-center justify-center font-black shadow-md text-sm">
-                👑
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-black text-white leading-none">VIP Member</p>
-                <p className="text-[10px] text-amber-300 font-bold flex items-center gap-1 mt-1">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Active Status
-                </p>
-              </div>
+            <div className="shrink-0">
+              <AkunHeader />
             </div>
           </header>
         </div>

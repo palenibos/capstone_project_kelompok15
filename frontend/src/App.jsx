@@ -1,22 +1,39 @@
-import React from "react"
-import { BrowserRouter, Routes, Route } from "react-router-dom"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { Toaster } from "react-hot-toast"
 import MainLayout from "./layouts/MainLayout"
+import InternalLayout from "./layouts/InternalLayout"
+import RequireRole from "./components/RequireRole"
 import Homepage from "./pages/Homepage"
 import CategorizedMenu from "./pages/CategorizedMenu"
 import AboutPage from "./pages/AboutPage"
 import LoginPage from "./pages/LoginPage"
+import DaftarPage from "./pages/DaftarPage"
 import MenuDetailPage from "./pages/MenuDetailPage"
 import CartPage from "./pages/CartPage"
 import PaymentPage from "./pages/PaymentPage"
+import KelolaPengguna from "./pages/admin/KelolaPengguna"
+import HakAkses from "./pages/admin/HakAkses"
+import SegeraHadir from "./pages/internal/SegeraHadir"
+
+const internal = (roles) => (
+  <RequireRole roles={roles}>
+    <InternalLayout />
+  </RequireRole>
+)
 
 export default function App() {
   return (
     <BrowserRouter>
+      <Toaster
+        position="top-center"
+        toastOptions={{ style: { background: "#3A0B0D", color: "#fff", border: "1px solid rgba(122,42,42,0.6)", fontFamily: "Poppins, sans-serif" } }}
+      />
       <Routes>
-        {/* Halaman Login berdiri sendiri tanpa Sidebar/Navbar */}
+        {/* Login & daftar berdiri sendiri */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/daftar" element={<DaftarPage />} />
 
-        {/* Halaman yang dibungkus MainLayout (Pakai Sidebar & Navbar) */}
+        {/* Halaman customer */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Homepage />} />
           <Route path="/categorizedMenu" element={<CategorizedMenu />} />
@@ -25,6 +42,34 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/payment" element={<PaymentPage />} />
         </Route>
+
+        {/* Admin */}
+        <Route path="/admin" element={internal(["admin"])}>
+          <Route index element={<SegeraHadir judul="Dashboard" tahap="Prompt 8" />} />
+          <Route path="pengguna" element={<KelolaPengguna />} />
+          <Route path="hak-akses" element={<HakAkses />} />
+          <Route path="stok" element={<SegeraHadir judul="Stok Bahan" tahap="Prompt 3" />} />
+          <Route path="voucher" element={<SegeraHadir judul="Voucher & Reward" tahap="Prompt 6" />} />
+          <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
+          <Route path="laporan" element={<SegeraHadir judul="Laporan Transaksi" tahap="Prompt 9" />} />
+          <Route path="presensi" element={<SegeraHadir judul="Rekap Presensi" tahap="Prompt 7" />} />
+        </Route>
+
+        {/* Kasir */}
+        <Route path="/kasir" element={internal(["kasir"])}>
+          <Route index element={<SegeraHadir judul="POS" tahap="Prompt 5" />} />
+          <Route path="transaksi" element={<SegeraHadir judul="Transaksi" tahap="Prompt 5" />} />
+          <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
+        </Route>
+
+        {/* Staff operasional */}
+        <Route path="/staff" element={internal(["staff_operasional"])}>
+          <Route index element={<Navigate to="presensi" replace />} />
+          <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
+          <Route path="lapor-stok" element={<SegeraHadir judul="Lapor Stok" tahap="Prompt 3" />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

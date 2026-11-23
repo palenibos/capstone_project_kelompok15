@@ -1,6 +1,30 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+
+/* Token warna halaman internal & login Kosan Mantan Coffee (sesuai mockup) */
+@theme {
+  --color-kmc-bg1: #3A0809;
+  --color-kmc-bg2: #140203;
+  --color-kmc-sidebar: #2C0506;
+  --color-kmc-surface: #3A0B0D;
+  --color-kmc-surface2: #4A1215;
+  --color-kmc-border: rgba(122, 42, 42, 0.6);
+  --color-kmc-muted: #E9C4C4;
+  --color-kmc-muted2: #C9A3A3;
+  --color-kmc-acc: #FFC531;
+  --color-kmc-acc2: #FF8A1E;
+  --color-kmc-on: #2A0507;
+  --color-kmc-success: #4ADE80;
+  --color-kmc-danger: #FF5A5F;
+  --color-kmc-red: #E3262E;
+  --font-poppins: "Poppins", sans-serif;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -116,13 +140,15 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* Styling Dasar Murni CSS (Penyebab Utama Crash Dihapus) */
-* {
-  border-color: var(--border);
-}
+/* Gaya dasar ditaruh di @layer base agar kelas utility (mis. border-kmc-border) bisa menimpanya. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
 }
