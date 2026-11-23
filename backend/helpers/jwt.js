@@ -1,7 +1,6 @@
-const {sign, verify} = require("jsonwebtoken")
-let secret = process.env.JWT_SECRET
+const { sign, verify } = require("jsonwebtoken");
 
 module.exports = {
-    signToken: (payload) => {return sign(payload, secret)},
-    verifyToken: (token) => {return verify(token, secret)}
+  signToken: (payload) => sign(payload, process.env.JWT_SECRET),
+  verifyToken: (token) => verify(token, process.env.JWT_SECRET),
 };

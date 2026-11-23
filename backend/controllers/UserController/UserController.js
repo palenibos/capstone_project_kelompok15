@@ -1,98 +1,79 @@
-const { User } = require("../../models");
-const { comparePassword, hashPassword } = require("../../helpers/bcrypt");
+const { User, Karyawan, Pelanggan, sequelize } = require("../../models");
+const { comparePassword } = require("../../helpers/bcrypt");
 const { signToken } = require("../../helpers/jwt");
+const { formatPengguna, teks, wajib, cekPassword, cekUnik } = require("../../helpers/pengguna");
 
 class UserController {
-
+  // POST /login — identitas berupa email atau username.
   static async login(req, res, next) {
     try {
+      const body = req.body ?? {};
+      const identitas = body.email ?? body.username;
+      const { password } = body;
 
-      const { email, password } = req.body ?? {};
+      if (!identitas) throw { name: "BadRequest", message: "Email atau username wajib diisi" };
+      if (typeof identitas !== "string") throw { name: "BadRequest", message: "Email atau username harus berupa teks" };
+      if (!password) throw { name: "BadRequest", message: "Password wajib diisi" };
+      if (typeof password !== "string") throw { name: "BadRequest", message: "Password harus berupa teks" };
 
-      if (!email) {
-        throw { name: "BadRequest", message: "Email wajib diisi" };
-      }
+      const kunci = identitas.includes("@") ? { email: identitas.trim().toLowerCase() } : { username: identitas.trim() };
+      const user = await User.scope("withPassword").findOne({ where: kunci });
 
-      if (typeof email !== "string") {
-        throw { name: "BadRequest", message: "Email harus berupa teks" };
-      }
-
-      if (!password) {
-        throw { name: "BadRequest", message: "Password wajib diisi" };
-      }
-
-      if (typeof password !== "string") {
-        throw { name: "BadRequest", message: "Password harus berupa teks" };
-      }
-
-      const loginInfo = await User.scope("withPassword").findOne({
-        where: {
-          email
-        }
-      });
-
-      if (!loginInfo || !(await comparePassword(password, loginInfo.password))) {
+      if (!user || !comparePassword(password, user.password)) {
         throw { name: "Unauthorized", message: "Email atau password salah" };
       }
-
-      res.status(200).json({
-        access_token: signToken({ id: loginInfo.id })
-      });
-
-    } catch (error) {
-      next(error);
-    }
-  }
-
-
-  static async addUser(req, res, next) {
-    try {
-
-      const {
-        username,
-        email,
-        password,
-        phonenumber,
-        address
-      } = req.body;
-
-      const registerinfo = await User.create({
-        username,
-        email,
-        password,
-        phonenumber,
-        address,
-      });
-
-      res.status(200).json({
-        id: registerinfo.id,
-        email: registerinfo.email,
-      });
-
-    } catch (error) {
-
-      next(error);
-    }
-  }
-
-  static async getUserById(req, res, next) {
-    try {
-
-      const { id } = req.params;
-
-      const user = await User.findByPk(id);
-
-      if (!user) {
-        throw { name: "NotFound" };
+      if (!user.isActive) {
+        throw { name: "Forbidden", message: "Akun dinonaktifkan" };
       }
 
-      res.status(200).json(user);
-
+      res.status(200).json({
+        access_token: signToken({ id: user.id, role: user.role }),
+        user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName, role: user.role },
+      });
     } catch (error) {
       next(error);
     }
   }
 
+  // POST /register — pendaftaran mandiri customer. Role selalu "customer".
+  static async register(req, res, next) {
+    try {
+      const body = req.body ?? {};
+      const username = teks(body.username);
+      const email = teks(body.email)?.toLowerCase?.() ?? body.email;
+      const fullName = teks(body.fullName) || null;
+      const phoneNumber = teks(body.phoneNumber) || null;
+
+      wajib(username, "Username wajib diisi");
+      wajib(email, "Email wajib diisi");
+      wajib(body.password, "Password wajib diisi");
+      cekPassword(body.password);
+
+      const user = await sequelize.transaction(async (transaction) => {
+        await cekUnik({ email, username }, null, transaction);
+        const dibuat = await User.create(
+          { username, email, fullName, phoneNumber, password: body.password, role: "customer" },
+          { transaction }
+        );
+        await Pelanggan.create({ id_pengguna: dibuat.id, no_hp: phoneNumber, saldo_poin: 0 }, { transaction });
+        return dibuat;
+      });
+
+      res.status(201).json({ id: user.id, username: user.username, email: user.email, fullName: user.fullName, role: user.role });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /me — data pengguna yang sedang login.
+  static async me(req, res, next) {
+    try {
+      const user = await User.findByPk(req.user.id, { include: [Karyawan, Pelanggan] });
+      res.status(200).json(formatPengguna(user));
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = UserController;
