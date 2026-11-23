@@ -1,0 +1,104 @@
+const { app, request, tokenUntuk, auth } = require("./helpers");
+const { sequelize } = require("../models");
+const tanggalWib = require("../helpers/tanggalWib");
+
+let admin, kasir;
+const q = async (sql, replacements) => (await sequelize.query(sql, { replacements }))[0];
+const DIBAYAR = `status_pesanan IN ('diproses','siap_diambil','selesai')`;
+const TGL = `(tanggal_waktu AT TIME ZONE 'Asia/Jakarta')::date`;
+
+beforeAll(async () => {
+  admin = await tokenUntuk("admin@kosanmantan.id");
+  kasir = await tokenUntuk("andi@kosanmantan.id");
+});
+
+afterAll(async () => {
+  await q(`DELETE FROM forecast_bahan`);
+  await q(`DELETE FROM hasil_forecasting`);
+  await q(`DELETE FROM prediksi_menu`);
+  await sequelize.close();
+});
+
+test("hanya admin yang boleh melihat dashboard", async () => {
+  expect((await request(app).get("/dashboard").set(auth(kasir))).status).toBe(403);
+});
+
+test("format tanggal salah → 400", async () => {
+  const res = await request(app).get("/dashboard?tanggal=23-11-2026").set(auth(admin));
+  expect([res.status, res.body.message]).toEqual([400, "Format tanggal harus YYYY-MM-DD"]);
+});
+
+test("ringkasan hari ini hanya menghitung transaksi yang sudah dibayar", async () => {
+  const hariIni = tanggalWib(0);
+  const kemarin = tanggalWib(-1);
+  const res = await request(app).get(`/dashboard?tanggal=${kemarin}`).set(auth(admin));
+  expect(res.status).toBe(200);
+  const [[harap]] = [await q(`SELECT coalesce(sum(total),0)::int AS p, count(*)::int AS n FROM transaksi WHERE ${DIBAYAR} AND ${TGL} = :t`, { t: kemarin })];
+  const [[sebelum]] = [await q(`SELECT coalesce(sum(total),0)::int AS p, count(*)::int AS n FROM transaksi WHERE ${DIBAYAR} AND ${TGL} = :t`, { t: tanggalWib(-2) })];
+  expect(harap.n).toBeGreaterThan(0);
+  expect(res.body.ringkasan.pendapatan).toMatchObject({ nilai: harap.p, kemarin: sebelum.p });
+  expect(res.body.ringkasan.transaksi).toMatchObject({ nilai: harap.n, kemarin: sebelum.n });
+  expect(res.body.ringkasan.rata_rata.nilai).toBe(Math.round(harap.p / harap.n));
+  expect(res.body.ringkasan.pendapatan.persen).toBeCloseTo(((harap.p - sebelum.p) / sebelum.p) * 100, 1);
+
+  const [[pending]] = [await q(`SELECT count(*)::int AS n FROM transaksi WHERE status_pesanan='menunggu_pembayaran' AND ${TGL} = :t`, { t: hariIni })];
+  expect(pending.n).toBeGreaterThan(0);
+  const hari = (await request(app).get(`/dashboard?tanggal=${hariIni}`).set(auth(admin))).body;
+  const [[dibayarHariIni]] = [await q(`SELECT count(*)::int AS n FROM transaksi WHERE ${DIBAYAR} AND ${TGL} = :t`, { t: hariIni })];
+  expect(hari.ringkasan.transaksi.nilai).toBe(dibayarHariIni.n);
+});
+
+test("penjualan 7 hari terakhir dengan penanda akhir pekan", async () => {
+  const t = tanggalWib(-1);
+  const res = await request(app).get(`/dashboard?tanggal=${t}`).set(auth(admin));
+  const tujuh = res.body.penjualan_7_hari;
+  expect(tujuh).toHaveLength(7);
+  expect(tujuh[6].tanggal).toBe(t);
+  expect(tujuh[0].tanggal).toBe(tanggalWib(-7));
+  for (const h of tujuh) {
+    const hariKe = new Date(h.tanggal + "T00:00:00Z").getUTCDay();
+    expect(h.akhir_pekan).toBe(hariKe === 0 || hariKe === 6);
+  }
+  expect(tujuh[6].pendapatan).toBe(res.body.ringkasan.pendapatan.nilai);
+});
+
+test("5 menu terlaris bulan berjalan, urut dari terbanyak", async () => {
+  const res = await request(app).get("/dashboard").set(auth(admin));
+  const m = res.body.menu_terlaris;
+  expect(m).toHaveLength(5);
+  expect(m[0].name).toBe("Kopi Susu Gula Aren");
+  for (let i = 1; i < m.length; i++) expect(m[i - 1].terjual).toBeGreaterThanOrEqual(m[i].terjual);
+  expect(m[0].pendapatan).toBeGreaterThan(0);
+});
+
+test("tanpa data analitik: prediksi, forecasting, kebutuhan bahan, presensi kosong", async () => {
+  const res = await request(app).get("/dashboard").set(auth(admin));
+  expect(res.body.prediksi_menu).toEqual({ diperbarui: null, items: [] });
+  expect(res.body.forecasting).toEqual([]);
+  expect(res.body.kebutuhan_bahan).toEqual([]);
+  expect(res.body.rekap_presensi).toEqual([]);
+  expect(res.body.ringkasan).toMatchObject({ terlambat_hari_ini: 0, denda_bulan_ini: 0 });
+});
+
+test("bila ada hasil analitik, dashboard menampilkannya", async () => {
+  const besok = tanggalWib(1);
+  const [[ev]] = [await q(`SELECT id_event, nama_event, to_char(tanggal,'YYYY-MM-DD') tgl FROM event WHERE tanggal > now() ORDER BY tanggal LIMIT 1`)];
+  await q(`INSERT INTO prediksi_menu(id_menu, periode_mulai, periode_selesai, perkiraan_porsi, dibuat_pada, "createdAt", "updatedAt")
+           SELECT id, :a, :b, 100 + id, now(), now(), now() FROM "Cuisines"`, { a: besok, b: tanggalWib(7) });
+  await q(`INSERT INTO hasil_forecasting(id_event, tanggal_prediksi, perkiraan_transaksi, perkiraan_pendapatan, dibuat_pada, "createdAt", "updatedAt")
+           SELECT CASE WHEN g::date = :ev THEN :idev END, g::date, 120, 4000000, now(), now(), now()
+           FROM generate_series(:besok::date, :besok::date + 29, '1 day') g`, { besok, ev: ev.tgl, idev: ev.id_event });
+  await q(`INSERT INTO forecast_bahan(id_forecast, id_bahan, perkiraan_kebutuhan, "createdAt", "updatedAt")
+           SELECT f.id_forecast, b.id_bahan, 100, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Pandan')`);
+
+  const res = await request(app).get("/dashboard").set(auth(admin));
+  expect(res.body.prediksi_menu.items).toHaveLength(5);
+  expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(108);
+  expect(res.body.prediksi_menu.diperbarui).not.toBeNull();
+  expect(res.body.forecasting).toHaveLength(30);
+  expect(res.body.forecasting.find((f) => f.tanggal === ev.tgl)?.event).toBe(ev.nama_event);
+  const pandan = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Pandan");
+  expect(pandan).toMatchObject({ kebutuhan: 700, stok_saat_ini: 400, status: "restok" });
+  const susu = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Susu Segar");
+  expect(susu.status).toBe("cukup");
+});
