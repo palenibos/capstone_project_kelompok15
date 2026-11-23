@@ -17,6 +17,8 @@ module.exports = function errorHandler(error, req, res, next) {
     case "SequelizeValidationError":
     case "SequelizeUniqueConstraintError":
       return res.status(400).json({ message: error.errors[0].message });
+    case "SequelizeForeignKeyConstraintError":
+      return res.status(400).json({ message: "Data tidak dapat dihapus karena masih dipakai oleh data lain" });
     case "JsonWebTokenError":
     case "TokenExpiredError":
       return res.status(401).json({ message: "Token tidak valid" });

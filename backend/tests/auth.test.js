@@ -50,3 +50,16 @@ test.each([[undefined], ["Bearer"], ["Token abc"], ["Bearer bukan.token.valid"]]
     expect((await req).status).toBe(401);
   }
 );
+
+test.each([[{ email: 123, password: "x" }], [{ email: { a: 1 }, password: "x" }], [{ email: "admin@kosanmantan.id", password: 12345 }]])(
+  "login dengan tipe data salah %p → 400", async (body) => {
+    expect((await login(body)).status).toBe(400);
+  }
+);
+
+test("menghapus menu yang sudah pernah terjual → 400 dengan pesan jelas", async () => {
+  const { body } = await login({ email: "admin@kosanmantan.id", password: "password123" });
+  const res = await request(app).delete("/menu/1").set("Authorization", `Bearer ${body.access_token}`);
+  expect(res.status).toBe(400);
+  expect(res.body.message).toBe("Data tidak dapat dihapus karena masih dipakai oleh data lain");
+});
