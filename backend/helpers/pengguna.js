@@ -20,6 +20,7 @@ function formatPengguna(user) {
     jabatan: k ? k.jabatan : null,
     jam_masuk_jadwal: k ? k.jam_masuk_jadwal : null,
     no_hp: p ? p.no_hp : null,
+    saldo_poin: p ? p.saldo_poin : null,
     createdAt: user.createdAt,
   };
 }
