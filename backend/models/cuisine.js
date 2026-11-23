@@ -17,6 +17,9 @@ module.exports = (sequelize, DataTypes) => {
       Cuisine.belongsTo(models.Category, {
         foreignKey: "categoryId",  
       });
+      Cuisine.hasMany(models.Resep, { foreignKey: "id_menu" });
+      Cuisine.hasMany(models.DetailTransaksi, { foreignKey: "id_menu" });
+      Cuisine.hasMany(models.PrediksiMenu, { foreignKey: "id_menu" });
     }
   }
   Cuisine.init(
