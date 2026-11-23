@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronRight, LogOut, ReceiptText } from "lucide-react";
+import Avatar from "../components/internal/Avatar";
+import Badge from "../components/internal/Badge";
+import api from "../utils/axios";
+import { ambilUser, berandaUntuk, hapusSesi, LABEL_ROLE } from "../utils/auth";
+import { formatRupiah, formatWaktu } from "../utils/format";
+
+const STATUS = {
+  menunggu_pembayaran: ["warning", "Menunggu pembayaran"],
+  diproses: ["neutral", "Diproses"],
+  siap_diambil: ["success", "Siap diambil"],
+  selesai: ["success", "Selesai"],
+  batal: ["danger", "Batal"],
+};
+
+export default function AkunPage() {
+  const navigate = useNavigate();
+  const user = ambilUser();
+  const [profil, setProfil] = useState(null);
+  const [pesanan, setPesanan] = useState([]);
+
+  useEffect(() => {
+    if (user?.role !== "customer") return;
+    let aktif = true;
+    Promise.all([api.get("/me"), api.get("/pesanan/saya")])
+      .then(([a, b]) => {
+        if (!aktif) return;
+        setProfil(a.data);
+        setPesanan(b.data);
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, [user?.role]);
+
+  if (!user) {
+    return (
+      <div className="space-y-4 py-10 text-center">
+        <h1 className="text-xl font-bold">Akun</h1>
+        <p className="text-sm text-kmc-muted2">Masuk untuk memesan, melihat riwayat pesanan, dan mengumpulkan poin.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Link to="/login?next=/akun" className="rounded-xl bg-kmc-acc py-3 text-sm font-bold text-kmc-on">
+            Masuk
+          </Link>
+          <Link to="/daftar" className="rounded-xl border border-kmc-border py-3 text-sm font-semibold text-kmc-muted">
+            Daftar
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const keluar = () => {
+    hapusSesi();
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <div className="space-y-5">
+      <section className="flex items-center gap-3 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4">
+        <Avatar nama={user.fullName || user.username} size={52} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{user.fullName || user.username}</p>
+          <p className="truncate text-xs text-kmc-muted2">{user.email}</p>
+          {profil?.no_hp && <p className="text-xs text-kmc-muted2">{profil.no_hp}</p>}
+        </div>
+      </section>
+
+      {user.role !== "customer" ? (
+        <Link to={berandaUntuk(user.role)} className="flex items-center justify-between rounded-2xl bg-kmc-acc px-4 py-3 text-sm font-bold text-kmc-on">
+          Buka halaman {LABEL_ROLE[user.role]} <ChevronRight size={18} />
+        </Link>
+      ) : (
+        <section>
+          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
+            <ReceiptText size={18} className="text-kmc-acc" /> Riwayat Pesanan
+          </h2>
+          {pesanan.length === 0 ? (
+            <p className="text-sm text-kmc-muted2">Belum ada pesanan.</p>
+          ) : (
+            <ul className="space-y-2">
+              {pesanan.slice(0, 10).map((p) => (
+                <li key={p.id_transaksi}>
+                  <Link to={`/pesanan/${p.no_transaksi}`} className="flex items-center justify-between gap-3 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{p.no_transaksi}</p>
+                      <p className="text-xs text-kmc-muted2">
+                        {formatWaktu(p.tanggal_waktu)} · {formatRupiah(p.total)}
+                      </p>
+                    </div>
+                    <Badge variant={STATUS[p.status_pesanan][0]}>{STATUS[p.status_pesanan][1]}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <button type="button" onClick={keluar} className="flex w-full items-center justify-center gap-2 rounded-xl border border-kmc-border py-3 text-sm font-semibold text-kmc-muted hover:text-kmc-danger cursor-pointer">
+        <LogOut size={16} /> Keluar
+      </button>
+    </div>
+  );
+}
