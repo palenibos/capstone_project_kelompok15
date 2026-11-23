@@ -13,19 +13,14 @@ module.exports = {
       allowNull: false,
       defaultValue: true,
     });
-    await queryInterface.changeColumn("Cuisines", "authorId", {
-      type: Sequelize.INTEGER,
-      allowNull: true,
-      references: { model: "Users", key: "id" },
-    });
+    // changeColumn dengan `references` di Postgres tidak menghapus NOT NULL dan menambah FK ganda,
+    // jadi cukup ubah nullability-nya saja.
+    await queryInterface.sequelize.query('ALTER TABLE "Cuisines" ALTER COLUMN "authorId" DROP NOT NULL');
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.changeColumn("Cuisines", "authorId", {
-      type: Sequelize.INTEGER,
-      allowNull: false,
-      references: { model: "Users", key: "id" },
-    });
+    // Gagal bila sudah ada menu tanpa authorId; isi dulu sebelum membatalkan migration ini.
+    await queryInterface.sequelize.query('ALTER TABLE "Cuisines" ALTER COLUMN "authorId" SET NOT NULL');
     await queryInterface.removeColumn("Cuisines", "isAvailable");
     await queryInterface.removeColumn("Users", "isActive");
   },

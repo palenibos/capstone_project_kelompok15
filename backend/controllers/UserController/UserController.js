@@ -13,8 +13,16 @@ class UserController {
         throw { name: "BadRequest", message: "Email wajib diisi" };
       }
 
+      if (typeof email !== "string") {
+        throw { name: "BadRequest", message: "Email harus berupa teks" };
+      }
+
       if (!password) {
         throw { name: "BadRequest", message: "Password wajib diisi" };
+      }
+
+      if (typeof password !== "string") {
+        throw { name: "BadRequest", message: "Password harus berupa teks" };
       }
 
       const loginInfo = await User.scope("withPassword").findOne({
