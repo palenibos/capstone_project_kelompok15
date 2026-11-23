@@ -6,6 +6,7 @@ const PenggunaController = require("../controllers/PenggunaController/PenggunaCo
 const CategoryController = require("../controllers/CategoryController/CategoryController");
 const CuisineController = require("../controllers/CuisineController/CuisineController");
 const StokController = require("../controllers/StokController/StokController");
+const PesananController = require("../controllers/PesananController/PesananController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -18,6 +19,7 @@ router.get("/", (req, res) => {
 router.get("/categories", CategoryController.fetchAllCategory);
 router.get("/Category", CategoryController.fetchAllCategory); // nama lama, dipertahankan
 router.get("/menu", CuisineController.fetchAllCuisine);
+router.get("/menu/terlaris", PesananController.terlaris);
 router.get("/menu/:id", CuisineController.getCuisineById);
 router.get("/category/:id", CategoryController.getCategoryById);
 
@@ -28,6 +30,11 @@ router.post("/register", UserController.register);
 router.use(authentication);
 
 router.get("/me", UserController.me);
+
+// Pesanan customer lewat website (dibayar di kasir)
+router.post("/pesanan", authorize("customer"), PesananController.buat);
+router.get("/pesanan/saya", authorize("customer"), PesananController.milikSaya);
+router.get("/pesanan/:no", authorize("customer"), PesananController.detail);
 
 // Menu (admin)
 router.post("/add-food", authorize("admin"), CuisineController.addNewCuisine);
