@@ -1,0 +1,132 @@
+[
+  {
+    "menu": "Kopi Susu Gula Aren",
+    "bahan": "Biji Kopi Arabika",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Kopi Susu Gula Aren",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Kopi Susu Gula Aren",
+    "bahan": "Gula Aren Cair",
+    "jumlah_pakai": 30
+  },
+  {
+    "menu": "Kopi Susu Gula Aren",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Kopi Susu Gula Aren",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Caffe Latte",
+    "bahan": "Biji Kopi Arabika",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Caffe Latte",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 200
+  },
+  {
+    "menu": "Caffe Latte",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Americano",
+    "bahan": "Biji Kopi Arabika",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Americano",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Americano",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Es Kopi Pandan",
+    "bahan": "Biji Kopi Arabika",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Es Kopi Pandan",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 120
+  },
+  {
+    "menu": "Es Kopi Pandan",
+    "bahan": "Sirup Pandan",
+    "jumlah_pakai": 25
+  },
+  {
+    "menu": "Es Kopi Pandan",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Es Kopi Pandan",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Matcha Latte",
+    "bahan": "Bubuk Matcha",
+    "jumlah_pakai": 10
+  },
+  {
+    "menu": "Matcha Latte",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 200
+  },
+  {
+    "menu": "Matcha Latte",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Matcha Latte",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 100
+  },
+  {
+    "menu": "Red Velvet Latte",
+    "bahan": "Bubuk Red Velvet",
+    "jumlah_pakai": 25
+  },
+  {
+    "menu": "Red Velvet Latte",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 200
+  },
+  {
+    "menu": "Red Velvet Latte",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Red Velvet Latte",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 100
+  },
+  {
+    "menu": "Croissant Butter",
+    "bahan": "Croissant Beku",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Cookies Cokelat",
+    "bahan": "Adonan Cookies",
+    "jumlah_pakai": 1
+  }
+]

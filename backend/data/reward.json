@@ -1,0 +1,38 @@
+[
+  {
+    "nama_reward": "Potongan Rp10.000",
+    "jenis_reward": "voucher",
+    "poin_dibutuhkan": 100,
+    "nilai_potongan": 10000,
+    "kuota": 50,
+    "berlaku_hari": 60,
+    "status_aktif": true
+  },
+  {
+    "nama_reward": "Gratis Americano",
+    "jenis_reward": "menu_gratis",
+    "poin_dibutuhkan": 150,
+    "nilai_potongan": 20000,
+    "kuota": 30,
+    "berlaku_hari": 60,
+    "status_aktif": true
+  },
+  {
+    "nama_reward": "Potongan Rp25.000",
+    "jenis_reward": "voucher",
+    "poin_dibutuhkan": 220,
+    "nilai_potongan": 25000,
+    "kuota": 20,
+    "berlaku_hari": 90,
+    "status_aktif": true
+  },
+  {
+    "nama_reward": "Tiket Live Music Jumat",
+    "jenis_reward": "event",
+    "poin_dibutuhkan": 120,
+    "nilai_potongan": 0,
+    "kuota": 15,
+    "berlaku_hari": 30,
+    "status_aktif": true
+  }
+]
