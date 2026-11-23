@@ -1,65 +1,66 @@
 [
   {
-    "id": 1,
-    "name": "Big Mac",
-    "description": "When a craving hits for those two all-beef patties it’s time to stop thinking about what’s on a Big Mac® and take a bite.",
-    "price": 35000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_BigMac_1564x1564-1?wid=1200&hei=1200&dpr=off",
+    "name": "Kopi Susu Gula Aren",
+    "description": "Espresso, susu segar, dan gula aren cair. Menu andalan Kosan Mantan.",
+    "price": 22000,
+    "imgUrl": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600",
     "categoryId": 1,
     "authorId": 1
   },
   {
-    "id": 2,
-    "name": "McChicken",
-    "description": "The McDonald's Double Cheeseburger features two 100% pure all beef patties seasoned with just a pinch of salt and pepper.",
-    "price": 31000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202411_0004-999_DoubleCheeseburger_Alt_McValueRegistered_1564x1564?wid=1200&hei=1200&dpr=off",
+    "name": "Caffe Latte",
+    "description": "Espresso dengan susu segar yang lembut dan sedikit busa.",
+    "price": 27000,
+    "imgUrl": "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?w=600",
     "categoryId": 1,
     "authorId": 1
   },
   {
-    "id": 3,
-    "name": "Egg McMuffin",
-    "description": "The Egg McMuffin® is a breakfast sandwich made with a freshly cracked egg, Canadian bacon, and melted American cheese, all served on a toasted English muffin.",
-    "price": 25000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_EggMcMuffin_1564x1564-1?wid=1200&hei=1200&dpr=off",
+    "name": "Americano",
+    "description": "Espresso dengan air, ringan dan tanpa gula.",
+    "price": 20000,
+    "imgUrl": "https://images.unsplash.com/photo-1504630083234-14187a9df0f5?w=600",
+    "categoryId": 1,
+    "authorId": 1
+  },
+  {
+    "name": "Es Kopi Pandan",
+    "description": "Kopi susu dingin dengan sirup pandan yang wangi.",
+    "price": 24000,
+    "imgUrl": "https://images.unsplash.com/photo-1717398804885-a6c22b3e5c2f?w=600",
+    "categoryId": 1,
+    "authorId": 1
+  },
+  {
+    "name": "Matcha Latte",
+    "description": "Matcha Jepang dengan susu segar, tanpa kopi.",
+    "price": 27000,
+    "imgUrl": "https://images.unsplash.com/photo-1766426910014-63a302fa137e?w=600",
     "categoryId": 2,
     "authorId": 1
   },
   {
-    "id": 4,
-    "name": "Chicken McNuggets",
-    "description": "McDonald's Chicken McNuggets® are made with 100% white meat chicken, seasoned and breaded to perfection, then cooked to a golden brown.",
-    "price": 40000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_McNuggets_1564x1564-1?wid=1200&hei=1200&dpr=off",
+    "name": "Red Velvet Latte",
+    "description": "Minuman red velvet manis dengan susu segar.",
+    "price": 26000,
+    "imgUrl": "https://images.unsplash.com/photo-1787099812023-c9636ca620dc?w=600",
+    "categoryId": 2,
+    "authorId": 1
+  },
+  {
+    "name": "Croissant Butter",
+    "description": "Croissant mentega yang renyah, dipanggang setiap hari.",
+    "price": 22000,
+    "imgUrl": "https://images.unsplash.com/photo-1691480162735-9b91238080f6?w=600",
     "categoryId": 3,
     "authorId": 1
   },
   {
-    "id": 5,
-    "name": "French Fries",
-    "description": "McDonald's World Famous Fries® are made from 100% real potatoes, cut into the perfect shape, and cooked to a golden crisp.",
-    "price": 20000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_Fries_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "categoryId": 4,
-    "authorId": 1
-  },
-  {
-    "id": 6,
-    "name": "Coca-Cola",
-    "description": "Coca-Cola® is a classic carbonated soft drink that has been enjoyed for over a century. It is known for its refreshing taste and iconic branding.",
+    "name": "Cookies Cokelat",
+    "description": "Cookies cokelat chip yang lembut di tengah.",
     "price": 15000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_CocaCola_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "categoryId": 5,
-    "authorId": 1
-  },
-  {
-    "id": 7,
-    "name": "Apple Pie",
-    "description": "McDonald's Apple Pie is a classic dessert made with a flaky pastry crust and filled with sweet, spiced apple filling.",
-    "price": 18000,
-    "imgUrl": "https://s7d1.scene7.com/is/image/mcdonalds/DC_202302_0005-999_ApplePie_1564x1564-1?wid=1200&hei=1200&dpr=off",
-    "categoryId": 6,
+    "imgUrl": "https://images.unsplash.com/photo-1598795012844-269d46d6a0f8?w=600",
+    "categoryId": 4,
     "authorId": 1
   }
 ]

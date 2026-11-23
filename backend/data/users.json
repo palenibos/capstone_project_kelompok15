@@ -1,47 +1,90 @@
 [
-    {
-        "id": 1,
-        "username": "admin",
-        "email": "admin@mail.com",
-        "password": "1234567",
-        "role": "Admin",
-        "phoneNumber": "081234567890",
-        "address": "Jakarta"
-    },
-    {
-        "id": 2,
-        "username": "staff",
-        "email": "staff@gmail.com",
-        "password": "1234567",
-        "role": "Staff",
-        "phoneNumber": "081234567890",
-        "address": "Jakarta"
-    },
-    {
-        "id": 3,
-        "username": "user",
-        "email": "zacky@gmail.com",
-        "password": "1234567",
-        "role": "User",
-        "phoneNumber": "081234567890",
-        "address": "Jakarta"
-    },
-    {
-        "id": 4,
-        "username": "user2",
-        "email": "dadar@gmail.com",
-        "password": "1234567",
-        "role": "User",
-        "phoneNumber": "081234567890",
-        "address": "Jakarta"
-    },
-    {
-        "id": 5,
-        "username": "user3",
-        "email": "user3@gmail.com",
-        "password": "1234567",
-        "role": "User",
-        "phoneNumber": "081234567890",
-        "address": "Jakarta"    
-    }
+  {
+    "username": "admin",
+    "email": "admin@kosanmantan.id",
+    "password": "password123",
+    "role": "admin",
+    "phoneNumber": "081200000001",
+    "address": "Jl. Margonda Raya No. 12, Depok"
+  },
+  {
+    "username": "andi.pratama",
+    "email": "andi@kosanmantan.id",
+    "password": "password123",
+    "role": "kasir",
+    "phoneNumber": "081200000002",
+    "address": "Depok"
+  },
+  {
+    "username": "citra.lestari",
+    "email": "citra@kosanmantan.id",
+    "password": "password123",
+    "role": "kasir",
+    "phoneNumber": "081200000003",
+    "address": "Depok"
+  },
+  {
+    "username": "budi.santoso",
+    "email": "budi@kosanmantan.id",
+    "password": "password123",
+    "role": "staff_operasional",
+    "phoneNumber": "081200000004",
+    "address": "Depok"
+  },
+  {
+    "username": "dewi.anggraini",
+    "email": "dewi@kosanmantan.id",
+    "password": "password123",
+    "role": "staff_operasional",
+    "phoneNumber": "081200000005",
+    "address": "Depok"
+  },
+  {
+    "username": "eko.kurniawan",
+    "email": "eko@kosanmantan.id",
+    "password": "password123",
+    "role": "staff_operasional",
+    "phoneNumber": "081200000006",
+    "address": "Depok"
+  },
+  {
+    "username": "rizky",
+    "email": "rizky@gmail.com",
+    "password": "password123",
+    "role": "customer",
+    "phoneNumber": "081300000001",
+    "address": "Depok"
+  },
+  {
+    "username": "salsa",
+    "email": "salsa@gmail.com",
+    "password": "password123",
+    "role": "customer",
+    "phoneNumber": "081300000002",
+    "address": "Depok"
+  },
+  {
+    "username": "fajar",
+    "email": "fajar@gmail.com",
+    "password": "password123",
+    "role": "customer",
+    "phoneNumber": "081300000003",
+    "address": "Jakarta Selatan"
+  },
+  {
+    "username": "nadia",
+    "email": "nadia@gmail.com",
+    "password": "password123",
+    "role": "customer",
+    "phoneNumber": "081300000004",
+    "address": "Depok"
+  },
+  {
+    "username": "yoga",
+    "email": "yoga@gmail.com",
+    "password": "password123",
+    "role": "customer",
+    "phoneNumber": "081300000005",
+    "address": "Bogor"
+  }
 ]

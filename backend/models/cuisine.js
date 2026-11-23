@@ -103,22 +103,16 @@ module.exports = (sequelize, DataTypes) => {
         },  
     },
 
-    authorId:
-    {
+    authorId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull  : {
-          args: true,
-          msg: "authorId makanan tidak boleh kosong"
-        },
-        notEmpty: {   
-          args: true,
-          msg: "authorId makanan tidak boleh kosong"
-        }, 
-        },  
+      allowNull: true,
     },
-    
+
+    isAvailable: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+
   }, {
     sequelize,
     modelName: 'Cuisine',

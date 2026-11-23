@@ -60,7 +60,17 @@ module.exports = (sequelize, DataTypes) => {
     },
     role: {
       type: DataTypes.STRING,
-      defaultValue: "staff"
+      defaultValue: "customer",
+      validate: {
+        isIn: {
+          args: [["admin", "kasir", "staff_operasional", "customer"]],
+          msg: "role tidak valid",
+        },
+      },
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
     },
     phoneNumber: DataTypes.STRING,
     address: DataTypes.STRING,
@@ -71,7 +81,7 @@ module.exports = (sequelize, DataTypes) => {
     hooks: {
       beforeCreate: (data) => {
         ((data.password = hashPassword(data.password)),
-        (data.role = "staff"));
+        (data.role = "kasir"));
       }
     }
   });
