@@ -7,8 +7,9 @@
 @import "@fontsource/poppins/700.css";
 @import "@fontsource/poppins/800.css";
 
-/* Token warna halaman internal & login Kosan Mantan Coffee (sesuai mockup) */
-@theme {
+/* Token warna halaman internal & login Kosan Mantan Coffee (sesuai mockup).
+   `static`: variabel selalu tersedia, termasuk untuk grafik SVG yang memakai var(). */
+@theme static {
   --color-kmc-bg1: #3A0809;
   --color-kmc-bg2: #140203;
   --color-kmc-sidebar: #2C0506;
