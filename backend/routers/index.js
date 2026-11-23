@@ -5,6 +5,7 @@ const UserController = require("../controllers/UserController/UserController.js"
 const PenggunaController = require("../controllers/PenggunaController/PenggunaController.js");
 const CategoryController = require("../controllers/CategoryController/CategoryController");
 const CuisineController = require("../controllers/CuisineController/CuisineController");
+const StokController = require("../controllers/StokController/StokController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -14,7 +15,8 @@ router.get("/", (req, res) => {
 });
 
 // --- PUBLIK ---
-router.get("/Category", CategoryController.fetchAllCategory);
+router.get("/categories", CategoryController.fetchAllCategory);
+router.get("/Category", CategoryController.fetchAllCategory); // nama lama, dipertahankan
 router.get("/menu", CuisineController.fetchAllCuisine);
 router.get("/menu/:id", CuisineController.getCuisineById);
 router.get("/category/:id", CategoryController.getCategoryById);
@@ -40,6 +42,17 @@ router.put("/users/:id", authorize("admin"), PenggunaController.ubah);
 router.patch("/users/:id/status", authorize("admin"), PenggunaController.ubahStatus);
 router.patch("/users/:id/role", authorize("admin"), PenggunaController.ubahRole);
 router.get("/riwayat-role", authorize("admin"), PenggunaController.riwayatRole);
+
+// Stok bahan baku: staff operasional melapor, admin mengelola
+router.get("/stok", authorize("staff_operasional"), StokController.daftarUntukStaff);
+router.post("/stok/laporan", authorize("staff_operasional"), StokController.laporStok);
+router.get("/stok/laporan/saya", authorize("staff_operasional"), StokController.laporanSaya);
+router.get("/bahan-baku", authorize("admin"), StokController.daftarAdmin);
+router.post("/bahan-baku", authorize("admin"), StokController.tambah);
+router.put("/bahan-baku/:id", authorize("admin"), StokController.ubah);
+router.post("/bahan-baku/:id/masuk", authorize("admin"), StokController.bahanMasuk);
+router.get("/bahan-baku/:id/riwayat", authorize("admin"), StokController.riwayat);
+router.get("/notifikasi/stok", authorize("admin"), StokController.notifikasi);
 
 router.use(errorHandler);
 
