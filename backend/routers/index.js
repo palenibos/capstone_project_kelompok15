@@ -7,6 +7,7 @@ const CategoryController = require("../controllers/CategoryController/CategoryCo
 const CuisineController = require("../controllers/CuisineController/CuisineController");
 const StokController = require("../controllers/StokController/StokController");
 const PesananController = require("../controllers/PesananController/PesananController");
+const DashboardController = require("../controllers/DashboardController/DashboardController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -60,6 +61,9 @@ router.put("/bahan-baku/:id", authorize("admin"), StokController.ubah);
 router.post("/bahan-baku/:id/masuk", authorize("admin"), StokController.bahanMasuk);
 router.get("/bahan-baku/:id/riwayat", authorize("admin"), StokController.riwayat);
 router.get("/notifikasi/stok", authorize("admin"), StokController.notifikasi);
+
+// Dashboard manajemen (admin)
+router.get("/dashboard", authorize("admin"), DashboardController.ringkasan);
 
 router.use(errorHandler);
 
