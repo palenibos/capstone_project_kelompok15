@@ -1,299 +1,176 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ShoppingBag, Store, TicketPercent, Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
+import FotoMenu from "../components/customer/FotoMenu";
+import Stepper from "../components/customer/Stepper";
+import Button from "../components/internal/Button";
+import { hapusItem, hitungTotal, kosongkanKeranjang, ubahJumlah, useKeranjang } from "../utils/keranjang";
+import api, { pesanError } from "../utils/axios";
+import { ambilUser } from "../utils/auth";
+import { formatRupiah } from "../utils/format";
+
+const JENIS = [
+  { value: "dine_in", label: "Makan di Tempat" },
+  { value: "take_away", label: "Bawa Pulang" },
+];
+
+function bacaSesi(kunci) {
+  try {
+    return sessionStorage.getItem(kunci);
+  } catch {
+    return null;
+  }
+}
+
+function tulisSesi(kunci, nilai) {
+  try {
+    if (nilai) sessionStorage.setItem(kunci, nilai);
+    else sessionStorage.removeItem(kunci);
+  } catch {
+    // abaikan
+  }
+}
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const [cartItems, setCartItems] = useState([]);
-  const [orderType, setOrderType] = useState("drivethru"); // drivethru | dinein | takeaway | delivery
-  const [paymentMethod, setPaymentMethod] = useState("qris");
+  const items = useKeranjang();
+  // Pilihan disimpan di sessionStorage agar tidak hilang saat customer diminta login dulu.
+  const [jenis, setJenisState] = useState(() => bacaSesi("keranjang_jenis") || "dine_in");
+  const [catatan, setCatatanState] = useState(() => bacaSesi("keranjang_catatan") || "");
+  const setJenis = (v) => {
+    setJenisState(v);
+    tulisSesi("keranjang_jenis", v);
+  };
+  const setCatatan = (v) => {
+    setCatatanState(v);
+    tulisSesi("keranjang_catatan", v);
+  };
+  const [mengirim, setMengirim] = useState(false);
+  const { subtotal, pajak, total } = hitungTotal(items);
 
-  useEffect(() => {
-    const savedCart = JSON.parse(localStorage.getItem("cart")) || [];
-    if (savedCart.length === 0) {
-      const initialCart = [
-        {
-          id: 1,
-          name: "Big Mac",
-          price: 35000,
-          quantity: 1,
-          imgUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500",
-        },
-        {
-          id: 2,
-          name: "Chicken McNuggets",
-          price: 40000,
-          quantity: 1,
-          imgUrl: "https://images.unsplash.com/photo-1562967914-608f82629710?w=500",
-        },
-        {
-          id: 3,
-          name: "Coca-Cola",
-          price: 15000,
-          quantity: 1,
-          imgUrl: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500",
-        },
-      ];
-      setCartItems(initialCart);
-      localStorage.setItem("cart", JSON.stringify(initialCart));
-    } else {
-      setCartItems(savedCart);
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <span className="inline-flex size-16 items-center justify-center rounded-3xl bg-kmc-acc/10 text-kmc-acc">
+          <ShoppingBag size={30} />
+        </span>
+        <h1 className="text-lg font-semibold">Keranjang masih kosong</h1>
+        <p className="text-sm text-kmc-muted2">Yuk pilih kopi favoritmu dulu.</p>
+        <Link to="/menu" className="mt-2 rounded-xl bg-kmc-acc px-5 py-2.5 text-sm font-bold text-kmc-on">
+          Lihat Menu
+        </Link>
+      </div>
+    );
+  }
+
+  const konfirmasi = async () => {
+    const user = ambilUser();
+    if (!user) return navigate("/login?next=/keranjang");
+    if (user.role !== "customer") return toast.error("Pemesanan lewat website hanya untuk akun customer");
+    setMengirim(true);
+    try {
+      const { data } = await api.post("/pesanan", {
+        jenis_pesanan: jenis,
+        catatan: catatan.trim(),
+        items: items.map((i) => ({ id_menu: i.id_menu, jumlah: i.jumlah, catatan_item: i.catatan_item })),
+      });
+      kosongkanKeranjang();
+      tulisSesi("keranjang_jenis", "");
+      tulisSesi("keranjang_catatan", "");
+      navigate(`/pesanan/${data.no_transaksi}`, { replace: true });
+    } catch (e) {
+      toast.error(pesanError(e, "Pesanan gagal dibuat"));
+    } finally {
+      setMengirim(false);
     }
-  }, []);
-
-  const updateCart = (newCart) => {
-    setCartItems(newCart);
-    localStorage.setItem("cart", JSON.stringify(newCart));
-  };
-
-  const handleQuantity = (id, delta) => {
-    const updated = cartItems
-      .map((item) => {
-        if (item.id === id) {
-          const newQty = item.quantity + delta;
-          return newQty > 0 ? { ...item, quantity: newQty } : null;
-        }
-        return item;
-      })
-      .filter(Boolean);
-    updateCart(updated);
-  };
-
-  const removeItem = (id) => {
-    const updated = cartItems.filter((item) => item.id !== id);
-    updateCart(updated);
-  };
-
-  const clearCart = () => {
-    updateCart([]);
-  };
-
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const deliveryFee = orderType === "delivery" ? (subtotal >= 50000 ? 0 : 10000) : 0;
-  const grandTotal = subtotal + deliveryFee;
-
-  const handleCheckout = () => {
-    if (cartItems.length === 0) return alert("Keranjang kamu masih kosong!");
-    
-    // Simpan data pesanan sementara untuk dibawa ke halaman pembayaran
-    const orderData = {
-      items: cartItems,
-      orderType,
-      paymentMethod,
-      subtotal,
-      deliveryFee,
-      grandTotal
-    };
-    localStorage.setItem("pendingOrder", JSON.stringify(orderData));
-
-    // Pindah ke halaman pembayaran sesuai route aplikasi kamu
-    navigate("/payment");
   };
 
   return (
-    <div className="space-y-6 w-full max-w-5xl mx-auto pb-10">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-white tracking-wide">Keranjang Belanja</h1>
-          <p className="text-xs text-amber-200/90 font-medium">Periksa kembali pesanan Anda sebelum checkout</p>
+    <div className="space-y-5">
+      <h1 className="text-xl font-bold">Keranjang</h1>
+
+      <ul className="space-y-2.5">
+        {items.map((i) => (
+          <li key={i.kunci} className="flex gap-3 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-2.5">
+            <FotoMenu src={i.imgUrl} alt={i.name} className="size-16 shrink-0 rounded-xl" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{i.name}</p>
+                  {i.catatan_item && <p className="text-xs text-kmc-muted2">{i.catatan_item}</p>}
+                </div>
+                <button type="button" onClick={() => hapusItem(i.kunci)} aria-label={`Hapus ${i.name}`} className="p-1 text-kmc-muted2 hover:text-kmc-danger cursor-pointer">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <p className="text-sm font-bold">{formatRupiah(i.price * i.jumlah)}</p>
+                <Stepper nilai={i.jumlah} min={0} onUbah={(n) => ubahJumlah(i.kunci, n)} label={i.name} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <section className="space-y-2">
+        <p className="text-sm font-semibold">Jenis pesanan</p>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Jenis pesanan">
+          {JENIS.map((j) => (
+            <button
+              key={j.value}
+              type="button"
+              role="radio"
+              aria-checked={jenis === j.value}
+              onClick={() => setJenis(j.value)}
+              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition cursor-pointer ${
+                jenis === j.value ? "border-kmc-acc bg-kmc-acc text-kmc-on" : "border-kmc-border text-kmc-muted hover:bg-kmc-surface2"
+              }`}
+            >
+              {j.label}
+            </button>
+          ))}
         </div>
-        {cartItems.length > 0 && (
-          <button
-            onClick={clearCart}
-            className="text-xs font-bold text-red-300 hover:text-white transition cursor-pointer"
-          >
-            Kosongkan Keranjang
-          </button>
-        )}
+      </section>
+
+      <label className="block space-y-2">
+        <span className="text-sm font-semibold">Catatan untuk barista (opsional)</span>
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={catatan}
+          onChange={(e) => setCatatan(e.target.value)}
+          placeholder="contoh: tanpa sedotan"
+          className="w-full rounded-xl border border-kmc-border bg-kmc-surface/70 px-3.5 py-2.5 text-sm outline-none placeholder:text-kmc-muted2/70 focus:border-kmc-acc"
+        />
+      </label>
+
+      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-kmc-border p-3 text-sm text-kmc-muted2">
+        <TicketPercent size={18} className="text-kmc-acc" /> Voucher dari penukaran poin segera hadir
       </div>
 
-      {cartItems.length === 0 ? (
-        <div className="bg-red-900/60 backdrop-blur-md rounded-3xl p-12 text-center border border-red-700/50 space-y-4 shadow-xl">
-          <span className="text-6xl">🛒</span>
-          <h3 className="text-xl font-bold text-white">Keranjang Kamu Masih Kosong</h3>
-          <p className="text-sm text-amber-200/90">Yuk, pilih menu lezat favoritmu sekarang!</p>
-          <button
-            onClick={() => navigate("/categorizedMenu")}
-            className="bg-amber-400 text-red-950 font-black px-6 py-2.5 rounded-xl shadow-md hover:bg-amber-300 transition-all cursor-pointer"
-          >
-            Lihat Menu Resto
-          </button>
+      <section className="space-y-2 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4 text-sm">
+        <div className="flex justify-between text-kmc-muted">
+          <span>Subtotal</span>
+          <span>{formatRupiah(subtotal)}</span>
         </div>
-      ) : (
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* LIST ITEM PESANAN */}
-          <div className="md:col-span-2 space-y-4">
-            {cartItems.map((item) => (
-              <div
-                key={item.id}
-                className="bg-red-900/60 backdrop-blur-md p-4 rounded-2xl border border-red-700/50 shadow-xl flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-4">
-                  <img
-                    src={item.imgUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500"}
-                    alt={item.name}
-                    className="w-16 h-16 rounded-xl object-cover bg-red-950/60 border border-red-800"
-                  />
-                  <div>
-                    <h3 className="font-bold text-white text-base">{item.name}</h3>
-                    <p className="text-xs text-amber-200/80 font-medium">
-                      Rp {item.price.toLocaleString("id-ID")} x {item.quantity}
-                    </p>
-                    <p className="text-sm font-black text-amber-400 mt-1">
-                      Rp {(item.price * item.quantity).toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center bg-red-950/80 rounded-xl p-1 border border-red-800/80">
-                    <button
-                      onClick={() => handleQuantity(item.id, -1)}
-                      className="w-7 h-7 bg-red-900 rounded-lg shadow-sm font-bold text-white hover:bg-red-800 transition cursor-pointer"
-                    >
-                      -
-                    </button>
-                    <span className="w-8 text-center text-xs font-bold text-white">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => handleQuantity(item.id, 1)}
-                      className="w-7 h-7 bg-red-900 rounded-lg shadow-sm font-bold text-white hover:bg-red-800 transition cursor-pointer"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="text-red-300 hover:text-white p-1 font-bold text-lg transition cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* RINGKASAN PESANAN & TIPE PESANAN */}
-          <div className="space-y-4">
-            <div className="bg-red-900/60 backdrop-blur-md p-5 rounded-2xl border border-red-700/50 shadow-xl space-y-4">
-              <h3 className="font-bold text-white border-b border-red-800/60 pb-3">
-                Ringkasan Pesanan
-              </h3>
-
-              {/* TIPE PESANAN */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-amber-200 block">
-                  Pilih Layanan
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setOrderType("drivethru")}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      orderType === "drivethru"
-                        ? "bg-amber-400 border-amber-400 text-red-950 font-black shadow-md"
-                        : "bg-red-950/50 border-red-800/60 text-slate-200 hover:bg-red-900"
-                    }`}
-                  >
-                    🚗 Drive Thru
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOrderType("dinein")}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      orderType === "dinein"
-                        ? "bg-amber-400 border-amber-400 text-red-950 font-black shadow-md"
-                        : "bg-red-950/50 border-red-800/60 text-slate-200 hover:bg-red-900"
-                    }`}
-                  >
-                    🍽️ Dine In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOrderType("takeaway")}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      orderType === "takeaway"
-                        ? "bg-amber-400 border-amber-400 text-red-950 font-black shadow-md"
-                        : "bg-red-950/50 border-red-800/60 text-slate-200 hover:bg-red-900"
-                    }`}
-                  >
-                    🛍️ Takeaway
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOrderType("delivery")}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      orderType === "delivery"
-                        ? "bg-amber-400 border-amber-400 text-red-950 font-black shadow-md"
-                        : "bg-red-950/50 border-red-800/60 text-slate-200 hover:bg-red-900"
-                    }`}
-                  >
-                    🛵 Delivery
-                  </button>
-                </div>
-              </div>
-
-              {/* RINCIAN BIAYA */}
-              <div className="space-y-2 text-xs pt-2 border-t border-red-800/60">
-                <div className="flex justify-between text-amber-100/80">
-                  <span>Subtotal Menu</span>
-                  <span className="font-bold text-white">
-                    Rp {subtotal.toLocaleString("id-ID")}
-                  </span>
-                </div>
-
-                {orderType === "delivery" && (
-                  <div className="flex justify-between text-amber-100/80">
-                    <span>Biaya Pengiriman</span>
-                    {deliveryFee === 0 ? (
-                      <span className="font-bold text-amber-400">GRATIS</span>
-                    ) : (
-                      <span className="font-bold text-white">
-                        Rp {deliveryFee.toLocaleString("id-ID")}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* METODE PEMBAYARAN */}
-              <div className="pt-2 space-y-2 border-t border-red-800/60">
-                <label className="text-xs font-bold text-amber-200 block">
-                  Metode Pembayaran
-                </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full bg-red-950/80 border border-red-800/80 rounded-xl p-2.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
-                >
-                  <option value="qris" className="bg-red-950 text-white">📱 QRIS / E-Wallet</option>
-                  <option value="bank" className="bg-red-950 text-white">🏦 Transfer Bank</option>
-                  <option value="cash" className="bg-red-950 text-white">💵 Tunai di Kasir</option>
-                </select>
-              </div>
-
-              {/* TOTAL PEMBAYARAN */}
-              <div className="border-t border-red-800/60 pt-3 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] text-amber-200/80 font-medium">Total Bayar</p>
-                  <p className="text-xl font-black text-amber-400">
-                    Rp {grandTotal.toLocaleString("id-ID")}
-                  </p>
-                </div>
-              </div>
-
-              {/* TOMBOL CHECKOUT */}
-              <button
-                onClick={handleCheckout}
-                className="w-full bg-amber-400 hover:bg-amber-300 text-red-950 font-black py-3 rounded-xl shadow-md transition-all active:scale-95 text-sm cursor-pointer"
-              >
-                Buat Pesanan Sekarang →
-              </button>
-            </div>
-          </div>
+        <div className="flex justify-between text-kmc-muted">
+          <span>PBJT 10%</span>
+          <span>{formatRupiah(pajak)}</span>
         </div>
-      )}
+        <div className="flex justify-between border-t border-kmc-border pt-2 text-base font-bold">
+          <span>Total</span>
+          <span className="text-kmc-acc">{formatRupiah(total)}</span>
+        </div>
+      </section>
+
+      <p className="flex items-start gap-2 text-xs text-kmc-muted">
+        <Store size={16} className="shrink-0 text-kmc-acc" /> Bayar di kasir (tunai, QRIS, atau debit) setelah pesanan dikonfirmasi.
+      </p>
+
+      <Button className="w-full py-3.5" onClick={konfirmasi} disabled={mengirim}>
+        {mengirim ? "Mengirim pesanan…" : `Konfirmasi Pesanan · ${formatRupiah(total)}`}
+      </Button>
     </div>
   );
 }
