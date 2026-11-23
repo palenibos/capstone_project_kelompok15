@@ -1,16 +1,20 @@
-require("dotenv").config()
+require("dotenv").config({ quiet: true });
 
 const express = require("express");
-const cors = require("cors"); // 1. Tambahkan ini di atas
+const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 3000;
-const router = require("./routers/index"); 
+const router = require("./routers/index");
 
-app.use(cors()); // 2. Tambahkan ini sebelum express.json() & router
+app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use("/", router);
 
-app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server berjalan di port ${port}`);
+  });
+}
+
+module.exports = app;
