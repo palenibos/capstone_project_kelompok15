@@ -3,39 +3,21 @@ const { verifyToken } = require("../helpers/jwt");
 
 const authentication = async (req, res, next) => {
   try {
-    const { authorization } = req.headers;
+    const [skema, token] = (req.headers.authorization || "").split(" ");
 
-    if (!authorization) {
-      throw { name: "InvalidToken" };
-    }
-
-    const [bearer, token] = authorization.split(" ");
-
-    if (bearer !== "Bearer" || !token) {
-      throw { name: "InvalidToken" };
+    if (skema !== "Bearer" || !token) {
+      throw { name: "Unauthorized" };
     }
 
     const payload = verifyToken(token);
-    console.log(payload.id);
     const user = await User.findByPk(payload.id);
 
     if (!user) {
-      throw { name: "InvalidToken" };
+      throw { name: "Unauthorized", message: "Token tidak valid" };
     }
 
-    req.user = {
-  id: user.id,
-  role: user.role
-};
-
-console.log("=== AUTHENTICATION BERHASIL ===");
-console.log("User ID:", user.id);
-console.log("Role:", user.role);
-
-next();
-
-    // next();
-
+    req.user = { id: user.id, role: user.role };
+    next();
   } catch (error) {
     next(error);
   }

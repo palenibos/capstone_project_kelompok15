@@ -7,24 +7,24 @@ class UserController {
   static async login(req, res, next) {
     try {
 
-      const { email, password } = req.body;
+      const { email, password } = req.body ?? {};
 
       if (!email) {
-        throw { name: "Bad Request Email" };
+        throw { name: "BadRequest", message: "Email wajib diisi" };
       }
 
       if (!password) {
-        throw { name: "Bad Request Password" };
+        throw { name: "BadRequest", message: "Password wajib diisi" };
       }
 
-      const loginInfo = await User.findOne({
+      const loginInfo = await User.scope("withPassword").findOne({
         where: {
           email
         }
       });
 
       if (!loginInfo || !(await comparePassword(password, loginInfo.password))) {
-        throw { name: "Unauthorized Incorrect" };
+        throw { name: "Unauthorized", message: "Email atau password salah" };
       }
 
       res.status(200).json({
@@ -63,8 +63,6 @@ class UserController {
 
     } catch (error) {
 
-      console.error(error);
-
       next(error);
     }
   }
@@ -77,13 +75,12 @@ class UserController {
       const user = await User.findByPk(id);
 
       if (!user) {
-        throw { name: "Not Found User" };
+        throw { name: "NotFound" };
       }
 
       res.status(200).json(user);
 
     } catch (error) {
-      console.log(error);
       next(error);
     }
   }

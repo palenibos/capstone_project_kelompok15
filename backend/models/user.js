@@ -81,6 +81,14 @@ module.exports = (sequelize, DataTypes) => {
   {
     sequelize,
     modelName: 'User',
+    defaultScope: {
+      attributes: { exclude: ["password"] },
+    },
+    scopes: {
+      withPassword: {
+        attributes: { include: ["password"] },
+      },
+    },
     hooks: {
       beforeCreate: (data) => {
         ((data.password = hashPassword(data.password)),
