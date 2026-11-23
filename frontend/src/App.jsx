@@ -15,6 +15,7 @@ import AkunPage from "./pages/AkunPage"
 import KelolaPengguna from "./pages/admin/KelolaPengguna"
 import HakAkses from "./pages/admin/HakAkses"
 import StokBahan from "./pages/admin/StokBahan"
+import Dashboard from "./pages/admin/Dashboard"
 import LaporStok from "./pages/staff/LaporStok"
 import SegeraHadir from "./pages/internal/SegeraHadir"
 
@@ -61,7 +62,7 @@ export default function App() {
 
         {/* Admin */}
         <Route path="/admin" element={internal(["admin"])}>
-          <Route index element={<SegeraHadir judul="Dashboard" tahap="Prompt 8" />} />
+          <Route index element={<Dashboard />} />
           <Route path="pengguna" element={<KelolaPengguna />} />
           <Route path="hak-akses" element={<HakAkses />} />
           <Route path="stok" element={<StokBahan />} />
