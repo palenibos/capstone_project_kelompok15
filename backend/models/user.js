@@ -16,6 +16,9 @@ module.exports = (sequelize, DataTypes) => {
       User.hasMany(models.Cuisine, {
         foreignKey: "authorId"
       });
+      User.hasOne(models.Karyawan, { foreignKey: "id_pengguna" });
+      User.hasOne(models.Pelanggan, { foreignKey: "id_pengguna" });
+      User.hasMany(models.RiwayatStok, { foreignKey: "id_pengguna" });
     }
   }
   User.init(
