@@ -13,6 +13,8 @@ import CartPage from "./pages/CartPage"
 import PaymentPage from "./pages/PaymentPage"
 import KelolaPengguna from "./pages/admin/KelolaPengguna"
 import HakAkses from "./pages/admin/HakAkses"
+import StokBahan from "./pages/admin/StokBahan"
+import LaporStok from "./pages/staff/LaporStok"
 import SegeraHadir from "./pages/internal/SegeraHadir"
 
 const internal = (roles) => (
@@ -48,7 +50,7 @@ export default function App() {
           <Route index element={<SegeraHadir judul="Dashboard" tahap="Prompt 8" />} />
           <Route path="pengguna" element={<KelolaPengguna />} />
           <Route path="hak-akses" element={<HakAkses />} />
-          <Route path="stok" element={<SegeraHadir judul="Stok Bahan" tahap="Prompt 3" />} />
+          <Route path="stok" element={<StokBahan />} />
           <Route path="voucher" element={<SegeraHadir judul="Voucher & Reward" tahap="Prompt 6" />} />
           <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
           <Route path="laporan" element={<SegeraHadir judul="Laporan Transaksi" tahap="Prompt 9" />} />
@@ -66,7 +68,7 @@ export default function App() {
         <Route path="/staff" element={internal(["staff_operasional"])}>
           <Route index element={<Navigate to="presensi" replace />} />
           <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
-          <Route path="lapor-stok" element={<SegeraHadir judul="Lapor Stok" tahap="Prompt 3" />} />
+          <Route path="lapor-stok" element={<LaporStok />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
