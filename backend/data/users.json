@@ -1,0 +1,47 @@
+[
+    {
+        "id": 1,
+        "username": "admin",
+        "email": "admin@mail.com",
+        "password": "1234567",
+        "role": "Admin",
+        "phoneNumber": "081234567890",
+        "address": "Jakarta"
+    },
+    {
+        "id": 2,
+        "username": "staff",
+        "email": "staff@gmail.com",
+        "password": "1234567",
+        "role": "Staff",
+        "phoneNumber": "081234567890",
+        "address": "Jakarta"
+    },
+    {
+        "id": 3,
+        "username": "user",
+        "email": "zacky@gmail.com",
+        "password": "1234567",
+        "role": "User",
+        "phoneNumber": "081234567890",
+        "address": "Jakarta"
+    },
+    {
+        "id": 4,
+        "username": "user2",
+        "email": "dadar@gmail.com",
+        "password": "1234567",
+        "role": "User",
+        "phoneNumber": "081234567890",
+        "address": "Jakarta"
+    },
+    {
+        "id": 5,
+        "username": "user3",
+        "email": "user3@gmail.com",
+        "password": "1234567",
+        "role": "User",
+        "phoneNumber": "081234567890",
+        "address": "Jakarta"    
+    }
+]
