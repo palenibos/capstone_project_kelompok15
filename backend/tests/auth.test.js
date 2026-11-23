@@ -7,7 +7,7 @@ const login = (body) => request(app).post("/login").send(body);
 test("login tanpa body → 400", async () => {
   const res = await request(app).post("/login");
   expect(res.status).toBe(400);
-  expect(res.body.message).toBe("Email wajib diisi");
+  expect(res.body.message).toBe("Email atau username wajib diisi");
 });
 test("login tanpa password → 400", async () => {
   const res = await login({ email: "admin@kosanmantan.id" });
@@ -32,20 +32,20 @@ test("GET /user/:id publik sudah dihapus", async () => {
   const { body } = await login({ email: "admin@kosanmantan.id", password: "password123" });
   expect((await request(app).get("/user/1").set("Authorization", `Bearer ${body.access_token}`)).status).toBe(404);
 });
-test("GET /u/:id tidak memuat password", async () => {
+test("GET /me tidak memuat password", async () => {
   const { body } = await login({ email: "admin@kosanmantan.id", password: "password123" });
-  const res = await request(app).get("/u/1").set("Authorization", `Bearer ${body.access_token}`);
+  const res = await request(app).get("/me").set("Authorization", `Bearer ${body.access_token}`);
   expect(res.status).toBe(200);
   expect(res.body).not.toHaveProperty("password");
 });
-test("GET /u/:id untuk pengguna yang tidak ada → 404", async () => {
+test("GET /users/:id untuk pengguna yang tidak ada → 404", async () => {
   const { body } = await login({ email: "admin@kosanmantan.id", password: "password123" });
-  const res = await request(app).get("/u/99999").set("Authorization", `Bearer ${body.access_token}`);
+  const res = await request(app).get("/users/99999").set("Authorization", `Bearer ${body.access_token}`);
   expect([res.status, res.body.message]).toEqual([404, "Data tidak ditemukan"]);
 });
 test.each([[undefined], ["Bearer"], ["Token abc"], ["Bearer bukan.token.valid"]])(
   "header Authorization %p → 401", async (header) => {
-    const req = request(app).get("/u/1");
+    const req = request(app).get("/me");
     if (header) req.set("Authorization", header);
     expect((await req).status).toBe(401);
   }

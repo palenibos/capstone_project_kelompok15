@@ -1,6 +1,7 @@
 [
   {
     "username": "admin",
+    "fullName": "Admin Kafe",
     "email": "admin@kosanmantan.id",
     "password": "password123",
     "role": "admin",
@@ -9,6 +10,7 @@
   },
   {
     "username": "andi.pratama",
+    "fullName": "Andi Pratama",
     "email": "andi@kosanmantan.id",
     "password": "password123",
     "role": "kasir",
@@ -17,6 +19,7 @@
   },
   {
     "username": "citra.lestari",
+    "fullName": "Citra Lestari",
     "email": "citra@kosanmantan.id",
     "password": "password123",
     "role": "kasir",
@@ -25,6 +28,7 @@
   },
   {
     "username": "budi.santoso",
+    "fullName": "Budi Santoso",
     "email": "budi@kosanmantan.id",
     "password": "password123",
     "role": "staff_operasional",
@@ -33,6 +37,7 @@
   },
   {
     "username": "dewi.anggraini",
+    "fullName": "Dewi Anggraini",
     "email": "dewi@kosanmantan.id",
     "password": "password123",
     "role": "staff_operasional",
@@ -41,6 +46,7 @@
   },
   {
     "username": "eko.kurniawan",
+    "fullName": "Eko Kurniawan",
     "email": "eko@kosanmantan.id",
     "password": "password123",
     "role": "staff_operasional",
@@ -49,6 +55,7 @@
   },
   {
     "username": "rizky",
+    "fullName": "Rizky Ramadhan",
     "email": "rizky@gmail.com",
     "password": "password123",
     "role": "customer",
@@ -57,6 +64,7 @@
   },
   {
     "username": "salsa",
+    "fullName": "Salsa Amelia",
     "email": "salsa@gmail.com",
     "password": "password123",
     "role": "customer",
@@ -65,6 +73,7 @@
   },
   {
     "username": "fajar",
+    "fullName": "Fajar Nugroho",
     "email": "fajar@gmail.com",
     "password": "password123",
     "role": "customer",
@@ -73,6 +82,7 @@
   },
   {
     "username": "nadia",
+    "fullName": "Nadia Putri",
     "email": "nadia@gmail.com",
     "password": "password123",
     "role": "customer",
@@ -81,6 +91,7 @@
   },
   {
     "username": "yoga",
+    "fullName": "Yoga Prasetyo",
     "email": "yoga@gmail.com",
     "password": "password123",
     "role": "customer",
