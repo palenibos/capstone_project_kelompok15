@@ -1,34 +1,11 @@
-const { Cuisine, Pelanggan, Transaksi, DetailTransaksi, sequelize } = require("../../models");
-const { buatTransaksi } = require("../../helpers/transaksi");
+const { Pelanggan, Transaksi, sequelize } = require("../../models");
+const { buatTransaksi, sertakanLengkap, formatTransaksi } = require("../../helpers/transaksi");
+const { tandaiKedaluwarsa } = require("../../helpers/voucher");
 
 const STATUS_DIBAYAR = ["diproses", "siap_diambil", "selesai"];
 
-function formatPesanan(t) {
-  return {
-    id_transaksi: t.id_transaksi,
-    no_transaksi: t.no_transaksi,
-    tanggal_waktu: t.tanggal_waktu,
-    sumber_pesanan: t.sumber_pesanan,
-    jenis_pesanan: t.jenis_pesanan,
-    status_pesanan: t.status_pesanan,
-    subtotal: t.subtotal,
-    potongan_voucher: t.potongan_voucher,
-    pajak_pbjt: t.pajak_pbjt,
-    total: t.total,
-    catatan: t.catatan,
-    items: (t.detail || []).map((d) => ({
-      id_menu: d.id_menu,
-      nama: d.Cuisine?.name,
-      imgUrl: d.Cuisine?.imgUrl,
-      jumlah: d.jumlah,
-      harga_satuan: d.harga_satuan,
-      subtotal: d.subtotal,
-      catatan_item: d.catatan_item,
-    })),
-  };
-}
+const formatPesanan = formatTransaksi;
 
-const sertakanDetail = [{ model: DetailTransaksi, as: "detail", include: [{ model: Cuisine, attributes: ["name", "imgUrl"] }] }];
 
 async function pelangganDari(userId, transaction) {
   const [p] = await Pelanggan.findOrCreate({ where: { id_pengguna: userId }, defaults: { saldo_poin: 0 }, transaction });
@@ -62,15 +39,16 @@ class PesananController {
   static async buat(req, res, next) {
     try {
       const body = req.body ?? {};
+      if (body.kode_voucher) await tandaiKedaluwarsa();
       const id = await sequelize.transaction(async (transaction) => {
         const pelanggan = await pelangganDari(req.user.id, transaction);
         const t = await buatTransaksi(
-          { items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "website", id_pelanggan: pelanggan.id_pelanggan, catatan: body.catatan },
+          { items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "website", id_pelanggan: pelanggan.id_pelanggan, catatan: body.catatan, kode_voucher: body.kode_voucher },
           transaction
         );
         return t.id_transaksi;
       });
-      const t = await Transaksi.findByPk(id, { include: sertakanDetail });
+      const t = await Transaksi.findByPk(id, { include: sertakanLengkap });
       res.status(201).json(formatPesanan(t));
     } catch (error) {
       next(error);
@@ -84,7 +62,7 @@ class PesananController {
       if (!pelanggan) return res.status(200).json([]);
       const rows = await Transaksi.findAll({
         where: { id_pelanggan: pelanggan.id_pelanggan },
-        include: sertakanDetail,
+        include: sertakanLengkap,
         order: [["tanggal_waktu", "DESC"], ["id_transaksi", "DESC"]],
         limit: 20,
       });
@@ -99,7 +77,7 @@ class PesananController {
     try {
       const pelanggan = await Pelanggan.findOne({ where: { id_pengguna: req.user.id } });
       const t = pelanggan
-        ? await Transaksi.findOne({ where: { no_transaksi: req.params.no, id_pelanggan: pelanggan.id_pelanggan }, include: sertakanDetail })
+        ? await Transaksi.findOne({ where: { no_transaksi: req.params.no, id_pelanggan: pelanggan.id_pelanggan }, include: sertakanLengkap })
         : null;
       if (!t) throw { name: "NotFound", message: "Pesanan tidak ditemukan" };
       res.status(200).json(formatPesanan(t));

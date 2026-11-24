@@ -9,6 +9,8 @@ const StokController = require("../controllers/StokController/StokController");
 const PesananController = require("../controllers/PesananController/PesananController");
 const DashboardController = require("../controllers/DashboardController/DashboardController");
 const PosController = require("../controllers/PosController/PosController");
+const PoinController = require("../controllers/PoinController/PoinController");
+const RewardController = require("../controllers/RewardController/RewardController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -70,6 +72,19 @@ router.get("/pos/pesanan-masuk", authorize("kasir"), PosController.pesananMasuk)
 router.post("/pos/transaksi/:id/bayar", authorize("kasir"), PosController.bayar);
 router.patch("/pos/transaksi/:id/status", authorize("kasir"), PosController.ubahStatus);
 router.get("/pos/transaksi/:id/struk", authorize("kasir"), PosController.struk);
+router.post("/pos/voucher/cek", authorize("kasir"), PosController.cekVoucher);
+
+// Poin loyalty customer
+router.get("/poin/saya", authorize("customer"), PoinController.saya);
+router.get("/poin/reward", authorize("customer"), PoinController.rewardTersedia);
+router.post("/poin/reward/:id/tukar", authorize("customer"), PoinController.tukar);
+router.get("/poin/voucher", authorize("customer"), PoinController.voucherSaya);
+
+// Voucher & reward (admin)
+router.get("/reward", authorize("admin"), RewardController.daftar);
+router.post("/reward", authorize("admin"), RewardController.tambah);
+router.get("/reward/penukaran", authorize("admin"), RewardController.penukaran);
+router.put("/reward/:id", authorize("admin"), RewardController.ubah);
 
 // Dashboard manajemen (admin)
 router.get("/dashboard", authorize("admin"), DashboardController.ringkasan);

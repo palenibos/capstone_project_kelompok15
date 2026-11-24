@@ -1,4 +1,6 @@
-const { Cuisine, Transaksi, DetailTransaksi, Pembayaran, Pelanggan, Karyawan, User } = require("../models");
+const { Cuisine, Transaksi, DetailTransaksi, Pembayaran, Pelanggan, Karyawan, User, PenukaranPoin, Reward } = require("../models");
+const { validasiVoucher } = require("./voucher");
+const { tambahPoinTransaksi } = require("./poin");
 const { kurangiStokDariTransaksi, cekStokPesanan } = require("./stok");
 
 const STATUS_DIBAYAR = ["diproses", "siap_diambil", "selesai"];
@@ -12,6 +14,7 @@ const sertakanLengkap = [
   { model: Pembayaran },
   { model: Pelanggan, include: [{ model: User, attributes: ["fullName", "username"] }] },
   { model: Karyawan, include: [{ model: User, attributes: ["fullName", "username"] }] },
+  { model: PenukaranPoin, include: [{ model: Reward, attributes: ["nama_reward"] }] },
 ];
 
 function formatTransaksi(t) {
@@ -30,6 +33,7 @@ function formatTransaksi(t) {
     catatan: t.catatan,
     pelanggan: t.Pelanggan ? { id_pelanggan: t.Pelanggan.id_pelanggan, nama: nama(t.Pelanggan.User), no_hp: t.Pelanggan.no_hp } : null,
     kasir: t.Karyawan ? nama(t.Karyawan.User) : null,
+    voucher: t.PenukaranPoin ? { kode_voucher: t.PenukaranPoin.kode_voucher, nama_reward: t.PenukaranPoin.Reward?.nama_reward } : null,
     pembayaran: p
       ? { metode_pembayaran: p.metode_pembayaran, nominal_bayar: p.nominal_bayar, kembalian: p.kembalian, waktu_bayar: p.waktu_bayar }
       : null,
@@ -46,7 +50,7 @@ function formatTransaksi(t) {
 }
 
 // Membuat transaksi + detail dengan harga dari database. Status awal menunggu pembayaran.
-async function buatTransaksi({ items, jenis_pesanan, sumber, id_pelanggan = null, catatan }, transaction) {
+async function buatTransaksi({ items, jenis_pesanan, sumber, id_pelanggan = null, catatan, kode_voucher }, transaction) {
   if (!Array.isArray(items) || items.length === 0) throw { name: "BadRequest", message: "Keranjang masih kosong" };
   if (!JENIS.includes(jenis_pesanan)) throw { name: "BadRequest", message: "Jenis pesanan harus Makan di Tempat atau Bawa Pulang" };
   for (const it of items) {
@@ -67,7 +71,15 @@ async function buatTransaksi({ items, jenis_pesanan, sumber, id_pelanggan = null
   await cekStokPesanan(detail.map((d) => ({ id_menu: d.id_menu, nama: perId[d.id_menu].name, jumlah: d.jumlah })), transaction);
 
   const subtotal = detail.reduce((s, d) => s + d.subtotal, 0);
-  const potongan = 0; // voucher menyusul (Prompt 6)
+  let potongan = 0;
+  let id_penukaran = null;
+  if (typeof kode_voucher === "string" && kode_voucher.trim()) {
+    const v = await validasiVoucher({ kode: kode_voucher, id_pelanggan, subtotal, mode: sumber }, transaction);
+    potongan = v.potongan;
+    id_penukaran = v.penukaran.id_penukaran;
+    id_pelanggan = id_pelanggan || v.id_pelanggan; // POS tanpa no HP: transaksi milik pemilik voucher
+  }
+  // PBJT 10% dihitung dari subtotal setelah potongan voucher.
   const pajak = Math.round(0.1 * (subtotal - potongan));
   const sekarang = new Date();
 
@@ -76,6 +88,7 @@ async function buatTransaksi({ items, jenis_pesanan, sumber, id_pelanggan = null
     {
       no_transaksi: `TMP-${sekarang.getTime()}-${Math.random().toString(36).slice(2, 10)}`,
       id_pelanggan,
+      id_penukaran,
       tanggal_waktu: sekarang,
       sumber_pesanan: sumber,
       jenis_pesanan,
@@ -120,9 +133,14 @@ async function catatPembayaran(t, pembayaran, kasirUserId, transaction) {
     { id_transaksi: t.id_transaksi, metode_pembayaran: metode, nominal_bayar: nominal, kembalian: nominal - t.total, status_pembayaran: "lunas", waktu_bayar: new Date() },
     { transaction }
   );
+  if (t.id_penukaran) {
+    const v = await PenukaranPoin.findByPk(t.id_penukaran, { transaction, lock: transaction.LOCK.UPDATE });
+    if (v.status_penukaran !== "aktif") throw { name: "BadRequest", message: "Voucher pada pesanan ini sudah tidak berlaku" };
+    await v.update({ status_penukaran: "terpakai" }, { transaction });
+  }
   await t.update({ status_pesanan: "diproses", id_karyawan: kasir.id_karyawan }, { transaction });
   await kurangiStokDariTransaksi(t, kasirUserId, transaction);
-  // Poin pelanggan menyusul (Prompt 6).
+  await tambahPoinTransaksi(t, transaction);
 }
 
 module.exports = { STATUS_DIBAYAR, sertakanLengkap, formatTransaksi, buatTransaksi, catatPembayaran };
