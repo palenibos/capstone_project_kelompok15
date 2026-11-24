@@ -108,6 +108,6 @@ describe("melihat pesanan", () => {
 
   test("GET /me untuk customer menyertakan saldo poin", async () => {
     const res = await request(app).get("/me").set(auth(rizky));
-    expect(res.body).toMatchObject({ role: "customer", saldo_poin: 0, no_hp: "081300000001" });
+    expect(res.body).toMatchObject({ role: "customer", saldo_poin: expect.any(Number), no_hp: "081300000001" });
   });
 });

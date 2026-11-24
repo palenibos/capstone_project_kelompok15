@@ -1,5 +1,6 @@
 const { Op } = require("sequelize");
-const { Transaksi, Pelanggan, sequelize } = require("../../models");
+const { Transaksi, Pelanggan, RiwayatPoin, sequelize } = require("../../models");
+const { tandaiKedaluwarsa, validasiVoucher } = require("../../helpers/voucher");
 const { sertakanLengkap, formatTransaksi, buatTransaksi, catatPembayaran } = require("../../helpers/transaksi");
 const tanggalWib = require("../../helpers/tanggalWib");
 const KAFE = require("../../config/kafe");
@@ -22,6 +23,7 @@ class PosController {
   static async buat(req, res, next) {
     try {
       const body = req.body ?? {};
+      if (body.kode_voucher) await tandaiKedaluwarsa();
       const id = await sequelize.transaction(async (transaction) => {
         let id_pelanggan = null;
         const noHp = typeof body.no_hp === "string" ? body.no_hp.replace(/\s|-/g, "") : "";
@@ -30,7 +32,10 @@ class PosController {
           if (!p) throw { name: "BadRequest", message: "Nomor HP belum terdaftar sebagai customer" };
           id_pelanggan = p.id_pelanggan;
         }
-        const t = await buatTransaksi({ items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "kasir", id_pelanggan, catatan: body.catatan }, transaction);
+        const t = await buatTransaksi(
+          { items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "kasir", id_pelanggan, catatan: body.catatan, kode_voucher: body.kode_voucher },
+          transaction
+        );
         await catatPembayaran(t, body.pembayaran, req.user.id, transaction);
         return t.id_transaksi;
       });
@@ -40,9 +45,30 @@ class PosController {
     }
   }
 
+  // POST /pos/voucher/cek — { kode_voucher, no_hp? } -> info voucher & pemiliknya
+  static async cekVoucher(req, res, next) {
+    try {
+      const body = req.body ?? {};
+      if (!body.kode_voucher) throw { name: "BadRequest", message: "Kode voucher wajib diisi" };
+      await tandaiKedaluwarsa();
+      let id_pelanggan = null;
+      const noHp = typeof body.no_hp === "string" ? body.no_hp.replace(/\s|-/g, "") : "";
+      if (noHp) {
+        const p = await Pelanggan.findOne({ where: { no_hp: noHp } });
+        if (!p) throw { name: "BadRequest", message: "Nomor HP belum terdaftar sebagai customer" };
+        id_pelanggan = p.id_pelanggan;
+      }
+      const v = await validasiVoucher({ kode: body.kode_voucher, id_pelanggan, mode: "kasir" });
+      res.status(200).json(v.info);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // POST /pos/transaksi/:id/bayar — membayar pesanan website. { metode, nominal_bayar? }
   static async bayar(req, res, next) {
     try {
+      await tandaiKedaluwarsa();
       await sequelize.transaction(async (transaction) => {
         const t = await cariTransaksi(req.params.id, transaction, true);
         await catatPembayaran(t, req.body ?? {}, req.user.id, transaction);
@@ -106,7 +132,8 @@ class PosController {
       await cariTransaksi(req.params.id);
       const t = await lengkap(req.params.id);
       if (!t.pembayaran) throw { name: "BadRequest", message: "Transaksi belum dibayar" };
-      res.status(200).json({ kafe: KAFE, ...t, poin_didapat: null });
+      const poin = await RiwayatPoin.sum("jumlah_poin", { where: { id_transaksi: t.id_transaksi, jenis_aktivitas: "transaksi" } });
+      res.status(200).json({ kafe: KAFE, ...t, poin_didapat: poin || 0 });
     } catch (error) {
       next(error);
     }
