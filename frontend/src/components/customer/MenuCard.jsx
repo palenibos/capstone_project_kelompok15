@@ -23,6 +23,9 @@ export default function MenuCard({ menu, favorit, onFavorit, onTambah }) {
           </button>
         )}
         {habis && <span className="absolute top-2 left-2 rounded-full bg-kmc-danger px-2.5 py-0.5 text-[10px] font-bold">Habis</span>}
+        {!habis && menu.sisa_porsi !== null && menu.sisa_porsi !== undefined && menu.sisa_porsi <= 5 && (
+          <span className="absolute top-2 left-2 rounded-full bg-kmc-acc px-2.5 py-0.5 text-[10px] font-bold text-kmc-on">Sisa {menu.sisa_porsi}</span>
+        )}
       </div>
       <div className="space-y-1 p-3">
         <p className="text-[10px] font-semibold tracking-wider text-kmc-acc uppercase">{menu.Category?.name}</p>

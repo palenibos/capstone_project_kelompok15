@@ -78,13 +78,19 @@ export default function Pos() {
     return menu.filter((m) => (kategori === "Semua" || m.Category?.name === kategori) && (!kata || m.name.toLowerCase().includes(kata)));
   }, [menu, kategori, cari]);
 
+  const maksMenu = (id) => {
+    const m = menu.find((x) => x.id === id);
+    return Math.min(20, m?.sisa_porsi ?? 20);
+  };
   const tambah = (m) => {
     if (!m.isAvailable) return;
-    setPesanan((p) => {
-      const ada = p.find((i) => i.id_menu === m.id);
-      if (ada) return p.map((i) => (i.id_menu === m.id ? { ...i, jumlah: Math.min(20, i.jumlah + 1) } : i));
-      return [...p, { id_menu: m.id, name: m.name, price: m.price, imgUrl: m.imgUrl, jumlah: 1, catatan_item: "" }];
-    });
+    const ada = pesanan.find((i) => i.id_menu === m.id);
+    if ((ada?.jumlah || 0) >= maksMenu(m.id)) return toast.error(`${m.name} hanya tersisa ${m.sisa_porsi} porsi`);
+    setPesanan((p) =>
+      ada
+        ? p.map((i) => (i.id_menu === m.id ? { ...i, jumlah: i.jumlah + 1 } : i))
+        : [...p, { id_menu: m.id, name: m.name, price: m.price, imgUrl: m.imgUrl, jumlah: 1, catatan_item: "" }]
+    );
   };
   const ubah = (id, perubahan) => setPesanan((p) => p.map((i) => (i.id_menu === id ? { ...i, ...perubahan } : i)).filter((i) => i.jumlah > 0));
   const { subtotal, pajak, total } = hitung(pesanan);
@@ -213,6 +219,9 @@ export default function Pos() {
                   <div className="relative">
                     <FotoMenu src={m.imgUrl} alt={m.name} className="aspect-[4/3] w-full" />
                     {!m.isAvailable && <span className="absolute top-2 left-2 rounded-full bg-kmc-danger px-2 py-0.5 text-[10px] font-bold">Habis</span>}
+                    {m.isAvailable && m.sisa_porsi !== null && m.sisa_porsi <= 5 && (
+                      <span className="absolute top-2 left-2 rounded-full bg-kmc-acc px-2 py-0.5 text-[10px] font-bold text-kmc-on">Sisa {m.sisa_porsi}</span>
+                    )}
                   </div>
                   <div className="p-3">
                     <p className="truncate text-sm font-semibold">{m.name}</p>
@@ -250,7 +259,7 @@ export default function Pos() {
                         aria-label={`Catatan ${i.name}`}
                         className="min-w-0 flex-1 rounded-lg border border-kmc-border bg-kmc-bg2/60 px-2.5 py-1.5 text-xs text-white outline-none focus:border-kmc-acc"
                       />
-                      <Stepper nilai={i.jumlah} min={0} onUbah={(n) => ubah(i.id_menu, { jumlah: n })} label={i.name} />
+                      <Stepper nilai={i.jumlah} min={0} max={maksMenu(i.id_menu)} onUbah={(n) => ubah(i.id_menu, { jumlah: Math.min(n, maksMenu(i.id_menu)) })} label={i.name} />
                     </div>
                   </div>
                 ))
