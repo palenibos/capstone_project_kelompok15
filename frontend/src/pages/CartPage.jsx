@@ -48,7 +48,26 @@ export default function CartPage() {
   };
   const [mengirim, setMengirim] = useState(false);
   const [sisa, setSisa] = useState({}); // id_menu -> sisa porsi (null = tidak dibatasi)
-  const { subtotal, pajak, total } = hitungTotal(items);
+  const [voucherList, setVoucherList] = useState([]);
+  const [kodeVoucher, setKodeVoucher] = useState("");
+  const pengguna = ambilUser();
+  const voucher = voucherList.find((v) => v.kode_voucher === kodeVoucher);
+  const subtotalAwal = hitungTotal(items).subtotal;
+  const potongan = voucher ? Math.min(voucher.nilai_potongan, subtotalAwal) : 0;
+  const { pajak, total } = hitungTotal(items, potongan);
+
+  // Voucher aktif milik customer (selain voucher event) untuk dipilih.
+  useEffect(() => {
+    if (pengguna?.role !== "customer") return;
+    let aktif = true;
+    api
+      .get("/poin/voucher")
+      .then(({ data }) => aktif && setVoucherList(data.filter((v) => v.status_penukaran === "aktif" && v.jenis_reward !== "event")))
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, [pengguna?.role]);
 
   // Sisa porsi terbaru agar jumlah di keranjang tidak melebihi stok.
   useEffect(() => {
@@ -95,6 +114,7 @@ export default function CartPage() {
         jenis_pesanan: jenis,
         catatan: catatan.trim(),
         items: items.map((i) => ({ id_menu: i.id_menu, jumlah: i.jumlah, catatan_item: i.catatan_item })),
+        kode_voucher: kodeVoucher || undefined,
       });
       kosongkanKeranjang();
       tulisSesi("keranjang_jenis", "");
@@ -171,15 +191,47 @@ export default function CartPage() {
         />
       </label>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-kmc-border p-3 text-sm text-kmc-muted2">
-        <TicketPercent size={18} className="text-kmc-acc" /> Voucher dari penukaran poin segera hadir
-      </div>
+      <section className="space-y-2">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <TicketPercent size={17} className="text-kmc-acc" /> Gunakan Voucher
+        </p>
+        {pengguna?.role !== "customer" ? (
+          <p className="text-xs text-kmc-muted2">Masuk untuk memakai voucher hasil tukar poin.</p>
+        ) : voucherList.length === 0 ? (
+          <p className="text-xs text-kmc-muted2">
+            Belum ada voucher aktif.{" "}
+            <Link to="/poin/tukar" className="font-semibold text-kmc-acc">
+              Tukar poin
+            </Link>
+          </p>
+        ) : (
+          <select
+            value={kodeVoucher}
+            onChange={(e) => setKodeVoucher(e.target.value)}
+            aria-label="Pilih voucher"
+            className="w-full rounded-xl border border-kmc-border bg-kmc-surface/70 px-3.5 py-3 text-sm text-white outline-none focus:border-kmc-acc"
+          >
+            <option value="">Tanpa voucher</option>
+            {voucherList.map((v) => (
+              <option key={v.kode_voucher} value={v.kode_voucher}>
+                {v.kode_voucher} · {v.nama_reward} (−{formatRupiah(v.nilai_potongan)})
+              </option>
+            ))}
+          </select>
+        )}
+      </section>
 
       <section className="space-y-2 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4 text-sm">
         <div className="flex justify-between text-kmc-muted">
           <span>Subtotal</span>
-          <span>{formatRupiah(subtotal)}</span>
+          <span>{formatRupiah(subtotalAwal)}</span>
         </div>
+        {potongan > 0 && (
+          <div className="flex justify-between text-kmc-success">
+            <span>Potongan voucher</span>
+            <span>−{formatRupiah(potongan)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-kmc-muted">
           <span>PBJT 10%</span>
           <span>{formatRupiah(pajak)}</span>

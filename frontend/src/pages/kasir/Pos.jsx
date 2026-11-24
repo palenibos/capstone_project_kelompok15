@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Inbox, Search, ShoppingCart, TicketPercent, Trash2 } from "lucide-react";
+import { Inbox, Search, ShoppingCart, TicketPercent, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
 import Button from "../../components/internal/Button";
@@ -18,10 +18,11 @@ const JENIS = [
   { value: "take_away", label: "Bawa Pulang" },
 ];
 
-function hitung(items) {
+function hitung(items, nilaiVoucher = 0) {
   const subtotal = items.reduce((s, i) => s + i.price * i.jumlah, 0);
-  const pajak = Math.round(0.1 * subtotal);
-  return { subtotal, pajak, total: subtotal + pajak };
+  const potongan = Math.min(nilaiVoucher, subtotal);
+  const pajak = Math.round(0.1 * (subtotal - potongan));
+  return { subtotal, potongan, pajak, total: subtotal - potongan + pajak };
 }
 
 export default function Pos() {
@@ -32,6 +33,9 @@ export default function Pos() {
   const [pesanan, setPesanan] = useState([]); // { id_menu, name, price, imgUrl, jumlah, catatan_item }
   const [jenis, setJenis] = useState("dine_in");
   const [noHp, setNoHp] = useState("");
+  const [kodeVoucher, setKodeVoucher] = useState("");
+  const [voucher, setVoucher] = useState(null); // hasil cek voucher
+  const [cekVoucher, setCekVoucher] = useState(false);
   const [masuk, setMasuk] = useState([]);
   const [bayar, setBayar] = useState(null); // { mode: "baru" } | { mode: "masuk", pesanan }
   const [berhasil, setBerhasil] = useState(null); // transaksi terakhir
@@ -93,7 +97,27 @@ export default function Pos() {
     );
   };
   const ubah = (id, perubahan) => setPesanan((p) => p.map((i) => (i.id_menu === id ? { ...i, ...perubahan } : i)).filter((i) => i.jumlah > 0));
-  const { subtotal, pajak, total } = hitung(pesanan);
+  const { subtotal, potongan, pajak, total } = hitung(pesanan, voucher?.nilai_potongan || 0);
+
+  const pakaiVoucher = async () => {
+    if (!kodeVoucher.trim()) return;
+    setCekVoucher(true);
+    try {
+      const { data } = await api.post("/pos/voucher/cek", { kode_voucher: kodeVoucher.trim(), no_hp: noHp.trim() });
+      setVoucher(data);
+      setKodeVoucher(data.kode_voucher);
+      toast.success(`Voucher ${data.nama_reward} milik ${data.pelanggan.nama}`);
+    } catch (e) {
+      setVoucher(null);
+      toast.error(pesanError(e, "Voucher tidak valid"));
+    } finally {
+      setCekVoucher(false);
+    }
+  };
+  const lepasVoucher = () => {
+    setVoucher(null);
+    setKodeVoucher("");
+  };
 
   const kirimBaru = async (pembayaran) => {
     try {
@@ -101,10 +125,12 @@ export default function Pos() {
         jenis_pesanan: jenis,
         no_hp: noHp.trim(),
         items: pesanan.map((i) => ({ id_menu: i.id_menu, jumlah: i.jumlah, catatan_item: i.catatan_item })),
+        kode_voucher: voucher?.kode_voucher,
         pembayaran,
       });
       setPesanan([]);
       setNoHp("");
+      lepasVoucher();
       setBayar(null);
       setBerhasil(data);
       ambilMenu();
@@ -140,6 +166,11 @@ export default function Pos() {
           </li>
         ))}
       </ul>
+      {p.voucher && (
+        <p className="mt-1 text-xs text-kmc-success">
+          Voucher {p.voucher.kode_voucher}: −{formatRupiah(p.potongan_voucher)}
+        </p>
+      )}
     </div>
   );
 
@@ -289,14 +320,42 @@ export default function Pos() {
                 aria-label="Nomor HP customer"
                 className="w-full rounded-xl border border-kmc-border bg-kmc-bg2/60 px-3 py-2 text-sm text-white outline-none focus:border-kmc-acc"
               />
-              <p className="flex items-center gap-2 text-xs text-kmc-muted2">
-                <TicketPercent size={14} className="text-kmc-acc" /> Kode voucher menyusul bersama fitur poin
-              </p>
+              {voucher ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-kmc-success/40 bg-kmc-success/10 px-3 py-2 text-xs">
+                  <span>
+                    <TicketPercent size={14} className="mr-1 inline text-kmc-success" />
+                    <span className="font-bold">{voucher.kode_voucher}</span> · {voucher.nama_reward} · {voucher.pelanggan.nama}
+                  </span>
+                  <button type="button" onClick={lepasVoucher} aria-label="Lepas voucher" className="text-kmc-muted hover:text-white cursor-pointer">
+                    <X size={15} />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    value={kodeVoucher}
+                    onChange={(e) => setKodeVoucher(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => e.key === "Enter" && pakaiVoucher()}
+                    placeholder="Kode voucher (KMC-XXXX)"
+                    aria-label="Kode voucher"
+                    className="min-w-0 flex-1 rounded-xl border border-kmc-border bg-kmc-bg2/60 px-3 py-2 text-sm text-white outline-none focus:border-kmc-acc"
+                  />
+                  <Button variant="outline" className="px-3 py-2" onClick={pakaiVoucher} disabled={cekVoucher || !kodeVoucher.trim()}>
+                    Pakai
+                  </Button>
+                </div>
+              )}
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between text-kmc-muted">
                   <span>Subtotal</span>
                   <span>{formatRupiah(subtotal)}</span>
                 </div>
+                {potongan > 0 && (
+                  <div className="flex justify-between text-kmc-success">
+                    <span>Potongan voucher</span>
+                    <span>−{formatRupiah(potongan)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-kmc-muted">
                   <span>PBJT 10%</span>
                   <span>{formatRupiah(pajak)}</span>
