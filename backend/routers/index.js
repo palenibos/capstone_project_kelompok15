@@ -11,7 +11,7 @@ const DashboardController = require("../controllers/DashboardController/Dashboar
 const PosController = require("../controllers/PosController/PosController");
 const PoinController = require("../controllers/PoinController/PoinController");
 const RewardController = require("../controllers/RewardController/RewardController");
-const { PresensiController, RekapPresensiController } = require("../controllers/PresensiController/PresensiController");
+const { PresensiController, RekapPresensiController, JadwalShiftController } = require("../controllers/PresensiController/PresensiController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -87,6 +87,8 @@ router.post("/presensi/pulang", authorize("kasir", "staff_operasional"), Presens
 router.get("/presensi/saya", authorize("kasir", "staff_operasional"), PresensiController.saya);
 router.get("/presensi/rekap", authorize("admin"), RekapPresensiController.rekap);
 router.get("/presensi/rekap/:id_karyawan", authorize("admin"), RekapPresensiController.detail);
+router.get("/presensi/jadwal", authorize("admin"), JadwalShiftController.mingguan);
+router.put("/presensi/jadwal", authorize("admin"), JadwalShiftController.simpan);
 
 // Voucher & reward (admin)
 router.get("/reward", authorize("admin"), RewardController.daftar);

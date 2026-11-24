@@ -16,6 +16,8 @@ module.exports = (sequelize, DataTypes) => {
       jam_pulang: { type: DataTypes.TIME },
       menit_terlambat: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       denda: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      jam_masuk_jadwal: { type: DataTypes.TIME },
+      di_luar_jadwal: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     },
     { sequelize, modelName: "Presensi", tableName: "presensi" }
   );
