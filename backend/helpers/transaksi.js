@@ -37,7 +37,8 @@ function formatTransaksi(t) {
     pembayaran: p
       ? { metode_pembayaran: p.metode_pembayaran, nominal_bayar: p.nominal_bayar, kembalian: p.kembalian, waktu_bayar: p.waktu_bayar }
       : null,
-    items: (t.detail || []).map((d) => ({
+    // Urut sesuai urutan dimasukkan (database tidak menjamin urutan baris hasil include).
+    items: [...(t.detail || [])].sort((a, b) => a.id_detail - b.id_detail).map((d) => ({
       id_menu: d.id_menu,
       nama: d.Cuisine?.name,
       imgUrl: d.Cuisine?.imgUrl,
