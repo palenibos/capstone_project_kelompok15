@@ -19,6 +19,8 @@ const STATUS = {
   di_luar_jadwal: { variant: "warning", teks: () => "Di luar jadwal" },
   tidak_hadir: { variant: "danger", teks: () => "Tidak hadir" },
   libur: { variant: "neutral", teks: () => "Libur" },
+  izin: { variant: "success", teks: () => "Izin" },
+  sakit: { variant: "warning", teks: () => "Sakit" },
 };
 const namaBulan = (b) => new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${b}-01T00:00:00Z`));
 
@@ -89,8 +91,8 @@ export default function RekapPresensi() {
   const csv = () =>
     // Nama file mengikuti bulan data yang sedang tampil, bukan bulan yang baru dipilih.
     unduhCsv(`rekap-presensi-${data.bulan}.csv`, [
-      ["Nama", "Jabatan", "Hadir", "Di luar jadwal", "Tidak hadir", "Terlambat", "Total menit terlambat", "Total denda"],
-      ...karyawan.map((k) => [k.nama, k.jabatan || "", k.hadir, k.di_luar_jadwal, k.tidak_hadir, k.terlambat, k.menit_terlambat, k.denda]),
+      ["Nama", "Jabatan", "Hadir", "Di luar jadwal", "Tidak hadir", "Izin", "Sakit", "Terlambat", "Total menit terlambat", "Total denda"],
+      ...karyawan.map((k) => [k.nama, k.jabatan || "", k.hadir, k.di_luar_jadwal, k.tidak_hadir, k.izin, k.sakit, k.terlambat, k.menit_terlambat, k.denda]),
     ]);
 
   const tabBar = (
@@ -149,12 +151,14 @@ export default function RekapPresensi() {
 
         <Card icon={ClipboardCheck} title={`Rekap Presensi ${data ? namaBulan(data.bulan) : ""}`}>
           <div className="overflow-x-auto rounded-xl border border-kmc-border">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-kmc-surface2/70 text-xs text-kmc-muted2 uppercase">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Karyawan</th>
                   <th className="px-4 py-3 text-right font-semibold">Hadir</th>
                   <th className="px-4 py-3 text-right font-semibold">Tidak hadir</th>
+                  <th className="px-4 py-3 text-right font-semibold">Izin</th>
+                  <th className="px-4 py-3 text-right font-semibold">Sakit</th>
                   <th className="px-4 py-3 font-semibold">Terlambat</th>
                   <th className="px-4 py-3 text-right font-semibold">Total menit</th>
                   <th className="px-4 py-3 text-right font-semibold">Denda</th>
@@ -176,6 +180,8 @@ export default function RekapPresensi() {
                       {k.di_luar_jadwal > 0 && <p className="text-xs text-kmc-muted2">{k.di_luar_jadwal} di luar jadwal</p>}
                     </td>
                     <td className={`px-4 py-3 text-right ${k.tidak_hadir ? "font-semibold text-kmc-danger" : "text-kmc-muted2"}`}>{k.tidak_hadir} hari</td>
+                    <td className={`px-4 py-3 text-right ${k.izin ? "" : "text-kmc-muted2"}`}>{k.izin} hari</td>
+                    <td className={`px-4 py-3 text-right ${k.sakit ? "" : "text-kmc-muted2"}`}>{k.sakit} hari</td>
                     <td className="px-4 py-3">
                       <Badge variant={k.terlambat ? "danger" : "success"}>{k.terlambat}× terlambat</Badge>
                     </td>
@@ -221,7 +227,7 @@ export default function RekapPresensi() {
                   return (
                     <tr key={r.tanggal} className={r.status === "libur" ? "text-kmc-muted2" : ""}>
                       <td className="px-3 py-2">{tgl(r.tanggal)}</td>
-                      <td className="px-3 py-2 text-kmc-muted">{r.jam_masuk_jadwal ? jamPendek(r.jam_masuk_jadwal) : "Libur"}</td>
+                      <td className="px-3 py-2 text-kmc-muted">{jamPendek(r.jam_masuk_jadwal)}</td>
                       <td className="px-3 py-2">{jamPendek(r.jam_masuk)}</td>
                       <td className="px-3 py-2 text-kmc-muted">{jamPendek(r.jam_pulang)}</td>
                       <td className="px-3 py-2">
@@ -235,7 +241,7 @@ export default function RekapPresensi() {
               <tfoot className="bg-kmc-surface2/60 font-semibold">
                 <tr>
                   <td className="px-3 py-2.5" colSpan={4}>
-                    Total · {detail.total.hadir} hari hadir · {detail.total.tidak_hadir} hari tidak hadir
+                    Total · {detail.total.hadir} hadir · {detail.total.tidak_hadir} tidak hadir · {detail.total.izin} izin · {detail.total.sakit} sakit
                   </td>
                   <td className="px-3 py-2.5">{detail.total.menit_terlambat} menit terlambat</td>
                   <td className="px-3 py-2.5 text-right text-kmc-danger">{formatRupiah(detail.total.denda)}</td>

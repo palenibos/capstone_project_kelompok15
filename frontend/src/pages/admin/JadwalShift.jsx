@@ -18,10 +18,18 @@ const senin = (t) => {
 const fmt = (t, opsi) => new Intl.DateTimeFormat("id-ID", { ...opsi, timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
 const kunci = (id, t) => `${id}|${t}`;
 
-// Nilai sel dari server: "HH:MM", "libur", atau "" (tidak ada jadwal).
-const petaServer = (jadwal) => Object.fromEntries(jadwal.map((j) => [kunci(j.id_karyawan, j.tanggal), j.libur ? "libur" : j.jam_masuk.slice(0, 5)]));
+// Hari tidak masuk. Karyawan tidak bisa absen di hari-hari ini.
+const TIDAK_MASUK = {
+  libur: { label: "Libur", gaya: "bg-white/5 text-kmc-muted2 hover:bg-white/10" },
+  izin: { label: "Izin", gaya: "bg-kmc-success/10 text-kmc-success hover:bg-kmc-success/20" },
+  sakit: { label: "Sakit", gaya: "bg-kmc-danger/10 text-kmc-danger hover:bg-kmc-danger/20" },
+};
 
-// Admin mengisi jam masuk tiap karyawan per hari (shift pagi/sore bebas), atau menandai libur.
+// Nilai sel dari server: "HH:MM", "libur", "izin", "sakit", atau "" (tidak ada jadwal).
+const petaServer = (jadwal) =>
+  Object.fromEntries(jadwal.map((j) => [kunci(j.id_karyawan, j.tanggal), j.libur ? j.keterangan || "libur" : j.jam_masuk.slice(0, 5)]));
+
+// Admin mengisi jam masuk tiap karyawan per hari (shift pagi/sore bebas), atau menandai libur, izin, atau sakit.
 export default function JadwalShift({ onTersimpan }) {
   const [awalMinggu, setAwalMinggu] = useState(() => senin(hariIniWib()));
   const [data, setData] = useState(null); // { hari, karyawan, jadwal }
@@ -67,7 +75,7 @@ export default function JadwalShift({ onTersimpan }) {
       const items = perubahan.map(([k, v]) => {
         const [id, tanggal] = k.split("|");
         const dasar = { id_karyawan: Number(id), tanggal };
-        if (v === "libur") return { ...dasar, libur: true };
+        if (TIDAK_MASUK[v]) return { ...dasar, libur: true, keterangan: v === "libur" ? null : v };
         return { ...dasar, jam_masuk: v || null, libur: false };
       });
       const { data: r } = await api.put("/presensi/jadwal", { items });
@@ -146,35 +154,40 @@ export default function JadwalShift({ onTersimpan }) {
                       const label = `${k.nama} ${fmt(t, { weekday: "long", day: "numeric", month: "long" })}`;
                       return (
                         <td key={t} className="px-1.5 py-2 text-center align-top">
-                          {v === "libur" ? (
+                          {TIDAK_MASUK[v] ? (
                             <button
                               type="button"
                               onClick={() => set(k.id_karyawan, t, "")}
-                              aria-label={`Batal libur ${label}`}
-                              title="Klik untuk batal libur"
-                              className="w-full cursor-pointer rounded-lg bg-white/5 py-2 text-xs font-semibold text-kmc-muted2 hover:bg-white/10"
+                              aria-label={`Batal ${v} ${label}`}
+                              title={`Klik untuk batal ${v}`}
+                              className={`w-full cursor-pointer rounded-lg py-2 text-xs font-semibold ${TIDAK_MASUK[v].gaya}`}
                             >
-                              Libur
+                              {TIDAK_MASUK[v].label}
                             </button>
                           ) : (
-                            <>
-                              <input
-                                type="time"
-                                aria-label={`Jam masuk ${label}`}
-                                value={v}
-                                onChange={(e) => set(k.id_karyawan, t, e.target.value)}
-                                className="w-full rounded-lg border border-kmc-border bg-kmc-bg2/60 px-1.5 py-1.5 text-center text-sm text-white [color-scheme:dark] outline-none focus:border-kmc-acc"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => set(k.id_karyawan, t, "libur")}
-                                aria-label={`Libur ${label}`}
-                                className="mt-1 cursor-pointer text-[10px] text-kmc-muted2 underline hover:text-white"
-                              >
-                                libur
-                              </button>
-                            </>
+                            <input
+                              type="time"
+                              aria-label={`Jam masuk ${label}`}
+                              value={v}
+                              onChange={(e) => set(k.id_karyawan, t, e.target.value)}
+                              className="w-full rounded-lg border border-kmc-border bg-kmc-bg2/60 px-1.5 py-1.5 text-center text-sm text-white [color-scheme:dark] outline-none focus:border-kmc-acc"
+                            />
                           )}
+                          <div className="mt-1 flex justify-center gap-1.5 text-[10px]">
+                            {Object.keys(TIDAK_MASUK)
+                              .filter((o) => o !== v)
+                              .map((o) => (
+                                <button
+                                  key={o}
+                                  type="button"
+                                  onClick={() => set(k.id_karyawan, t, o)}
+                                  aria-label={`${TIDAK_MASUK[o].label} ${label}`}
+                                  className="cursor-pointer text-kmc-muted2 underline hover:text-white"
+                                >
+                                  {o}
+                                </button>
+                              ))}
+                          </div>
                         </td>
                       );
                     })}
