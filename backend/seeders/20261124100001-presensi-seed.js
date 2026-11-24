@@ -14,12 +14,15 @@ const detik = (jam) => {
   return h * 3600 + m * 60 + s;
 };
 
-// Presensi contoh dari awal bulan lalu sampai kemarin (WIB): 6 hari kerja per minggu,
-// libur bergiliran per karyawan, ±75% datang tepat waktu.
+// Presensi contoh dari awal bulan lalu sampai kemarin (WIB), mengikuti jadwal shift contoh
+// (libur & jam masuk per hari). Tanpa baris jadwal: libur bergiliran, jam default karyawan.
+// ±75% datang tepat waktu, ±3% tidak hadir; pulang 9 jam (shift pagi) atau 7,5 jam (shift sore) setelah jadwal.
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface) {
     const [karyawan] = await queryInterface.sequelize.query(`SELECT id_karyawan, jam_masuk_jadwal FROM karyawan ORDER BY id_karyawan`);
+    const [shift] = await queryInterface.sequelize.query(`SELECT id_karyawan, tanggal::text AS tanggal, jam_masuk, libur FROM jadwal_shift`);
+    const jadwalPer = new Map(shift.map((j) => [`${j.id_karyawan}|${j.tanggal}`, j]));
     const rand = mulberry32(SEED);
     const hariIni = tanggalWib(0);
     const [y, m] = hariIni.split("-").map(Number);
@@ -30,13 +33,15 @@ module.exports = {
       const tanggal = t.toISOString().slice(0, 10);
       const hariKe = t.getUTCDay();
       for (const k of karyawan) {
-        const libur = k.id_karyawan % 7;
+        const baris = jadwalPer.get(`${k.id_karyawan}|${tanggal}`);
         const r = rand();
-        if (hariKe === libur) continue;
-        const jadwal = k.jam_masuk_jadwal || "08:00:00";
+        if (baris ? baris.libur : hariKe === k.id_karyawan % 7) continue;
+        if (r >= 0.97) continue; // sesekali tidak hadir
+        const jadwal = baris?.jam_masuk || k.jam_masuk_jadwal || "08:00:00";
+        const lama = detik(jadwal) >= 12 * 3600 ? 7.5 * 3600 : 9 * 3600;
         const offset = r < 0.75 ? -Math.floor(rand() * 600) : 60 + Math.floor(rand() * 2400); // detik
         const jamMasuk = keJam(detik(jadwal) + offset);
-        const jamPulang = keJam(detik(jadwal) + 9 * 3600 + Math.floor((rand() - 0.5) * 1800));
+        const jamPulang = keJam(detik(jadwal) + lama + Math.floor((rand() - 0.5) * 1800));
         const menit = menitTerlambat(jamMasuk, jadwal);
         const stempel = new Date(`${tanggal}T${jamMasuk}+07:00`);
         rows.push({
@@ -44,6 +49,8 @@ module.exports = {
           tanggal,
           jam_masuk: jamMasuk,
           jam_pulang: jamPulang,
+          jam_masuk_jadwal: jadwal,
+          di_luar_jadwal: false,
           menit_terlambat: menit,
           denda: hitungDenda(menit),
           createdAt: stempel,

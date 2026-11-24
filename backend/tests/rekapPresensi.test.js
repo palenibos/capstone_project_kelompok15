@@ -16,13 +16,18 @@ beforeAll(async () => {
 });
 afterAll(() => sequelize.close());
 
-test("data contoh: bulan lalu sampai kemarin, denda sesuai aturan, tidak ada presensi hari ini", async () => {
-  const rows = await q(`SELECT p.tanggal, p.jam_masuk, p.menit_terlambat, p.denda, k.jam_masuk_jadwal FROM presensi p JOIN karyawan k ON k.id_karyawan=p.id_karyawan`);
+test("data contoh: bulan lalu sampai kemarin, mengikuti jadwal shift, denda sesuai aturan", async () => {
+  const rows = await q(
+    `SELECT p.tanggal, p.jam_masuk, p.menit_terlambat, p.denda, p.jam_masuk_jadwal, p.di_luar_jadwal, j.jam_masuk AS jadwal, j.libur
+     FROM presensi p LEFT JOIN jadwal_shift j ON j.id_karyawan = p.id_karyawan AND j.tanggal = p.tanggal`
+  );
   expect(rows.length).toBeGreaterThan(20);
   for (const r of rows) {
+    expect(r).toMatchObject({ libur: false, di_luar_jadwal: false, jam_masuk_jadwal: r.jadwal });
     expect(r.menit_terlambat).toBe(menitTerlambat(r.jam_masuk, r.jam_masuk_jadwal));
     expect(r.denda).toBe(hitungDenda(r.menit_terlambat));
   }
+  expect(new Set(rows.map((r) => r.jam_masuk_jadwal))).toEqual(new Set(["08:00:00", "15:00:00"]));
   expect(rows.some((r) => r.menit_terlambat > 0)).toBe(true);
   expect(rows.every((r) => r.tanggal < tanggalWib(0) && r.tanggal >= `${bulanLalu()}-01`)).toBe(true);
 });
@@ -57,7 +62,9 @@ test("detail harian per karyawan, urut tanggal, total cocok dengan rekap", async
   expect(res.body.karyawan).toMatchObject({ id_karyawan: rekap.id_karyawan, nama: rekap.nama });
   const tgl = res.body.harian.map((h) => h.tanggal);
   expect(tgl).toEqual([...tgl].sort());
-  expect(res.body.total).toEqual({ hadir: rekap.hadir, terlambat: rekap.terlambat, menit_terlambat: rekap.menit_terlambat, denda: rekap.denda });
+  const { id_karyawan, nama, jabatan, jam_masuk_jadwal, aktif, ...total } = rekap;
+  expect(res.body.total).toEqual(total);
+  expect(res.body.harian.filter((h) => h.status === "tidak_hadir")).toHaveLength(total.tidak_hadir);
   expect((await request(app).get(`/presensi/rekap/99999?bulan=${bulan}`).set(auth(admin))).status).toBe(404);
 });
 
