@@ -11,6 +11,7 @@ const DashboardController = require("../controllers/DashboardController/Dashboar
 const PosController = require("../controllers/PosController/PosController");
 const PoinController = require("../controllers/PoinController/PoinController");
 const RewardController = require("../controllers/RewardController/RewardController");
+const { PresensiController } = require("../controllers/PresensiController/PresensiController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -79,6 +80,11 @@ router.get("/poin/saya", authorize("customer"), PoinController.saya);
 router.get("/poin/reward", authorize("customer"), PoinController.rewardTersedia);
 router.post("/poin/reward/:id/tukar", authorize("customer"), PoinController.tukar);
 router.get("/poin/voucher", authorize("customer"), PoinController.voucherSaya);
+
+// Presensi karyawan (kasir & staff operasional)
+router.post("/presensi/masuk", authorize("kasir", "staff_operasional"), PresensiController.masuk);
+router.post("/presensi/pulang", authorize("kasir", "staff_operasional"), PresensiController.pulang);
+router.get("/presensi/saya", authorize("kasir", "staff_operasional"), PresensiController.saya);
 
 // Voucher & reward (admin)
 router.get("/reward", authorize("admin"), RewardController.daftar);
