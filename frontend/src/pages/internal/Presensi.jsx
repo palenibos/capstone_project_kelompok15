@@ -12,6 +12,7 @@ const jamPendek = (j) => (j ? j.slice(0, 5).replace(":", ".") : "-");
 const tglPanjang = (t) => new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
 const hariPendek = (t) => new Intl.DateTimeFormat("id-ID", { weekday: "short", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
 const tglPendek = (t) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
+const TIDAK_MASUK = { libur: "Libur", izin: "Izin", sakit: "Sakit" };
 const fmtJam = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" });
 const fmtTgl = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
@@ -73,8 +74,7 @@ export default function Presensi() {
     try {
       const { data: p } = await api.post(`/presensi/${konfirmasi}`);
       if (konfirmasi === "masuk") {
-        const ket = p.di_luar_jadwal ? "di luar jadwal" : p.menit_terlambat > 0 ? `terlambat ${p.menit_terlambat} menit` : "tepat waktu";
-        toast.success(`Absen masuk ${jamPendek(p.jam_masuk)} · ${ket}`);
+        toast.success(`Absen masuk ${jamPendek(p.jam_masuk)} · ${p.menit_terlambat > 0 ? `terlambat ${p.menit_terlambat} menit` : "tepat waktu"}`);
       } else {
         toast.success(`Absen pulang ${jamPendek(p.jam_pulang)}`);
       }
@@ -100,6 +100,8 @@ export default function Presensi() {
   }
   if (!data) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat presensi…</p>;
   const h = data.hari_ini;
+  const ketLibur = data.keterangan_hari_ini; // "izin" | "sakit" | null
+  const infoLibur = ketLibur ? `Hari ini kamu tercatat ${ketLibur}` : "Hari ini jadwalmu libur";
 
   return (
     <div className="space-y-5">
@@ -111,14 +113,17 @@ export default function Presensi() {
           </p>
           {data.libur_hari_ini ? (
             <p className="text-sm text-kmc-muted2">
-              Hari ini jadwalmu <span className="font-semibold text-white">libur</span>
+              {ketLibur ? "Hari ini kamu tercatat" : "Hari ini jadwalmu"} <span className="font-semibold text-white">{ketLibur || "libur"}</span>
             </p>
           ) : (
             <p className="text-sm text-kmc-muted2">
               Jadwal masuk hari ini <span className="font-semibold text-kmc-acc">{jamPendek(data.jadwal)}</span> WIB
             </p>
           )}
-          {!h && (
+          {!h && data.libur_hari_ini && (
+            <p className="mt-2 w-full max-w-xs rounded-2xl border border-kmc-border bg-white/5 px-4 py-4 text-sm text-kmc-muted">Tidak ada absen hari ini</p>
+          )}
+          {!h && !data.libur_hari_ini && (
             <Button icon={LogIn} className="mt-2 w-full max-w-xs py-4 text-base" onClick={() => setKonfirmasi("masuk")}>
               Absen Masuk
             </Button>
@@ -128,17 +133,16 @@ export default function Presensi() {
               Absen Pulang
             </Button>
           )}
-          <p className="text-xs text-kmc-muted2">Jam dicatat oleh server, bukan jam perangkat.</p>
         </section>
 
         <Card icon={Clock} title="Status Hari Ini">
           {!h ? (
-            <p className="text-lg font-semibold text-kmc-muted">Belum absen masuk</p>
+            <p className="text-lg font-semibold text-kmc-muted">{data.libur_hari_ini ? infoLibur : "Belum absen masuk"}</p>
           ) : (
             <div className="space-y-3">
               <p className="text-lg font-semibold">Masuk pukul {jamPendek(h.jam_masuk)}</p>
               {h.di_luar_jadwal ? (
-                <Badge variant="warning">Di luar jadwal (hari libur) · tanpa denda</Badge>
+                <Badge variant="warning">Di luar jadwal · tanpa denda</Badge>
               ) : h.menit_terlambat > 0 ? (
                 <Badge variant="danger">
                   Terlambat {h.menit_terlambat} menit · denda {formatRupiah(h.denda)}
@@ -162,7 +166,7 @@ export default function Presensi() {
               <p className="text-xs text-kmc-muted2">
                 {i === 0 ? "Hari ini" : hariPendek(j.tanggal)} · {tglPendek(j.tanggal)}
               </p>
-              <p className={`mt-0.5 font-semibold ${j.libur ? "text-kmc-muted2" : "text-white"}`}>{j.libur ? "Libur" : `${jamPendek(j.jam_masuk)} WIB`}</p>
+              <p className={`mt-0.5 font-semibold ${j.libur ? "text-kmc-muted2" : "text-white"}`}>{j.libur ? TIDAK_MASUK[j.keterangan || "libur"] : `${jamPendek(j.jam_masuk)} WIB`}</p>
             </li>
           ))}
         </ul>
@@ -197,7 +201,7 @@ export default function Presensi() {
                 {data.riwayat.map((r) => (
                   <tr key={r.id_presensi}>
                     <td className="px-4 py-2.5">{tglPanjang(r.tanggal)}</td>
-                    <td className="px-4 py-2.5 text-kmc-muted">{r.di_luar_jadwal ? "Libur" : jamPendek(r.jam_masuk_jadwal)}</td>
+                    <td className="px-4 py-2.5 text-kmc-muted">{jamPendek(r.jam_masuk_jadwal)}</td>
                     <td className="px-4 py-2.5">{jamPendek(r.jam_masuk)}</td>
                     <td className="px-4 py-2.5 text-kmc-muted">{jamPendek(r.jam_pulang)}</td>
                     <td className="px-4 py-2.5">
@@ -237,9 +241,6 @@ export default function Presensi() {
         <p className="text-sm text-kmc-muted">
           {konfirmasi === "masuk" ? "Absen masuk hanya bisa sekali sehari." : "Setelah absen pulang, presensi hari ini selesai."} Jam yang tercatat adalah jam server saat tombol ditekan.
         </p>
-        {konfirmasi === "masuk" && data.libur_hari_ini && (
-          <p className="mt-3 text-sm text-kmc-muted">Hari ini jadwalmu libur. Absen tetap tercatat sebagai di luar jadwal, tanpa denda.</p>
-        )}
       </Modal>
     </div>
   );
