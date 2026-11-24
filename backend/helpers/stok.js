@@ -25,10 +25,12 @@ function formatBahan(b, tambahan = {}) {
 }
 
 // Mengubah stok satu bahan dan mencatat riwayatnya. Harus dipanggil di dalam transaction.
-async function ubahStok({ id_bahan, stokBaru, jenis, keterangan = null, id_pengguna = null, id_transaksi = null }, transaction) {
+// Isi `stokBaru` (nilai akhir) atau `selisih` (+/-). Stok tidak pernah di bawah 0.
+async function ubahStok({ id_bahan, stokBaru, selisih, jenis, keterangan = null, id_pengguna = null, id_transaksi = null }, transaction) {
   const bahan = await BahanBaku.findByPk(id_bahan, { transaction, lock: transaction.LOCK.UPDATE });
   if (!bahan) throw { name: "BadRequest", message: "Bahan tidak ditemukan" };
   const sebelum = Number(bahan.stok_saat_ini);
+  if (selisih !== undefined) stokBaru = Math.max(0, Math.round((sebelum + selisih) * 100) / 100);
   await bahan.update({ stok_saat_ini: stokBaru }, { transaction });
   await RiwayatStok.create(
     {
@@ -58,4 +60,28 @@ async function perbaruiKetersediaanMenu(transaction) {
   );
 }
 
-module.exports = { statusBahan, formatBahan, ubahStok, perbaruiKetersediaanMenu, angka };
+// Mengurangi stok sesuai resep × jumlah untuk satu transaksi yang dibayar.
+async function kurangiStokDariTransaksi(transaksi, id_pengguna, transaction) {
+  const pakai = await sequelize.query(
+    `SELECT r.id_bahan, sum(r.jumlah_pakai * d.jumlah) AS total
+     FROM detail_transaksi d JOIN resep r ON r.id_menu = d.id_menu
+     WHERE d.id_transaksi = :id GROUP BY r.id_bahan ORDER BY r.id_bahan`,
+    { replacements: { id: transaksi.id_transaksi }, type: sequelize.QueryTypes.SELECT, transaction }
+  );
+  for (const p of pakai) {
+    await ubahStok(
+      {
+        id_bahan: p.id_bahan,
+        selisih: -Number(p.total),
+        jenis: "keluar",
+        keterangan: `Terjual ${transaksi.no_transaksi}`,
+        id_pengguna,
+        id_transaksi: transaksi.id_transaksi,
+      },
+      transaction
+    );
+  }
+  await perbaruiKetersediaanMenu(transaction);
+}
+
+module.exports = { statusBahan, formatBahan, ubahStok, perbaruiKetersediaanMenu, kurangiStokDariTransaksi, angka };

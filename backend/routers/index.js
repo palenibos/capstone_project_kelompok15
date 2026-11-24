@@ -8,6 +8,7 @@ const CuisineController = require("../controllers/CuisineController/CuisineContr
 const StokController = require("../controllers/StokController/StokController");
 const PesananController = require("../controllers/PesananController/PesananController");
 const DashboardController = require("../controllers/DashboardController/DashboardController");
+const PosController = require("../controllers/PosController/PosController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 const errorHandler = require("../middlewares/errorHandler");
@@ -61,6 +62,14 @@ router.put("/bahan-baku/:id", authorize("admin"), StokController.ubah);
 router.post("/bahan-baku/:id/masuk", authorize("admin"), StokController.bahanMasuk);
 router.get("/bahan-baku/:id/riwayat", authorize("admin"), StokController.riwayat);
 router.get("/notifikasi/stok", authorize("admin"), StokController.notifikasi);
+
+// POS kasir
+router.post("/pos/transaksi", authorize("kasir"), PosController.buat);
+router.get("/pos/transaksi", authorize("kasir"), PosController.daftar);
+router.get("/pos/pesanan-masuk", authorize("kasir"), PosController.pesananMasuk);
+router.post("/pos/transaksi/:id/bayar", authorize("kasir"), PosController.bayar);
+router.patch("/pos/transaksi/:id/status", authorize("kasir"), PosController.ubahStatus);
+router.get("/pos/transaksi/:id/struk", authorize("kasir"), PosController.struk);
 
 // Dashboard manajemen (admin)
 router.get("/dashboard", authorize("admin"), DashboardController.ringkasan);
