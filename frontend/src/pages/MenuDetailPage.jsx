@@ -7,7 +7,7 @@ import PilihOpsi from "../components/customer/PilihOpsi";
 import Stepper from "../components/customer/Stepper";
 import Button from "../components/internal/Button";
 import { catatanOpsi, punyaOpsi } from "../components/customer/opsiMenu";
-import { tambahKeKeranjang } from "../utils/keranjang";
+import { sisaBolehTambah, tambahKeKeranjang, useKeranjang } from "../utils/keranjang";
 import api from "../utils/axios";
 import { formatRupiah } from "../utils/format";
 
@@ -18,6 +18,7 @@ export default function MenuDetailPage() {
   const [gagal, setGagal] = useState(false);
   const [opsi, setOpsi] = useState({ suhu: "Dingin", gula: "Gula normal" });
   const [jumlah, setJumlah] = useState(1);
+  const keranjang = useKeranjang();
 
   useEffect(() => {
     let aktif = true;
@@ -31,9 +32,12 @@ export default function MenuDetailPage() {
   if (!menu) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat…</p>;
 
   const adaOpsi = punyaOpsi(menu);
+  const maks = sisaBolehTambah(menu, keranjang);
+  const n = Math.min(jumlah, Math.max(1, maks));
   const tambah = () => {
-    tambahKeKeranjang(menu, jumlah, adaOpsi ? catatanOpsi(opsi) : "");
-    toast.success(`${jumlah}× ${menu.name} masuk keranjang`);
+    const masuk = tambahKeKeranjang(menu, n, adaOpsi ? catatanOpsi(opsi) : "");
+    if (!masuk) return toast.error(`Stok ${menu.name} di keranjang sudah maksimal`);
+    toast.success(`${masuk}× ${menu.name} masuk keranjang`);
     navigate(-1);
   };
 
@@ -58,15 +62,17 @@ export default function MenuDetailPage() {
 
       <div className="flex items-center justify-between">
         <span className="text-sm text-kmc-muted">Jumlah</span>
-        <Stepper nilai={jumlah} onUbah={(n) => setJumlah(Math.max(1, n))} label={menu.name} />
+        <Stepper nilai={n} max={Math.max(1, maks)} onUbah={(x) => setJumlah(Math.max(1, x))} label={menu.name} />
       </div>
 
       <p className="flex items-center gap-2 rounded-2xl border border-kmc-border bg-kmc-surface/60 p-3 text-xs text-kmc-muted">
         <Store size={16} className="shrink-0 text-kmc-acc" /> Pembayaran dilakukan di kasir setelah pesanan dikonfirmasi.
       </p>
 
-      <Button className="w-full py-3.5" disabled={!menu.isAvailable} onClick={tambah}>
-        {menu.isAvailable ? `Tambah ke Keranjang · ${formatRupiah(menu.price * jumlah)}` : "Menu sedang habis"}
+      {menu.isAvailable && menu.sisa_porsi !== null && menu.sisa_porsi <= 5 && <p className="text-sm text-kmc-acc">Sisa {menu.sisa_porsi} porsi</p>}
+
+      <Button className="w-full py-3.5" disabled={!menu.isAvailable || maks <= 0} onClick={tambah}>
+        {!menu.isAvailable ? "Menu sedang habis" : maks <= 0 ? "Stok di keranjang sudah maksimal" : `Tambah ke Keranjang · ${formatRupiah(menu.price * n)}`}
       </Button>
     </div>
   );

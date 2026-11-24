@@ -1,5 +1,5 @@
 const { Cuisine, Transaksi, DetailTransaksi, Pembayaran, Pelanggan, Karyawan, User } = require("../models");
-const { kurangiStokDariTransaksi } = require("./stok");
+const { kurangiStokDariTransaksi, cekStokPesanan } = require("./stok");
 
 const STATUS_DIBAYAR = ["diproses", "siap_diambil", "selesai"];
 const JENIS = ["dine_in", "take_away"];
@@ -64,6 +64,8 @@ async function buatTransaksi({ items, jenis_pesanan, sumber, id_pelanggan = null
     return { id_menu: m.id, jumlah: it.jumlah, harga_satuan: m.price, subtotal: m.price * it.jumlah, catatan_item: cat };
   });
 
+  await cekStokPesanan(detail.map((d) => ({ id_menu: d.id_menu, nama: perId[d.id_menu].name, jumlah: d.jumlah })), transaction);
+
   const subtotal = detail.reduce((s, d) => s + d.subtotal, 0);
   const potongan = 0; // voucher menyusul (Prompt 6)
   const pajak = Math.round(0.1 * (subtotal - potongan));
@@ -106,6 +108,10 @@ async function catatPembayaran(t, pembayaran, kasirUserId, transaction) {
     if (n < t.total) throw { name: "BadRequest", message: "Uang tunai kurang dari total" };
     nominal = n;
   }
+
+  // Stok bisa berubah sejak pesanan website dibuat, jadi dicek ulang saat dibayar.
+  const detail = await DetailTransaksi.findAll({ where: { id_transaksi: t.id_transaksi }, include: [{ model: Cuisine, attributes: ["name"] }], transaction });
+  await cekStokPesanan(detail.map((d) => ({ id_menu: d.id_menu, nama: d.Cuisine?.name, jumlah: d.jumlah })), transaction);
 
   const kasir = await Karyawan.findOne({ where: { id_pengguna: kasirUserId }, transaction });
   if (!kasir) throw { name: "BadRequest", message: "Akun kasir belum terdaftar sebagai karyawan" };

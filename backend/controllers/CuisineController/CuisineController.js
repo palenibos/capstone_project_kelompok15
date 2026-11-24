@@ -1,5 +1,6 @@
 const { Op } = require("sequelize");
 const { Cuisine, Category } = require("../../models");
+const { sisaPorsiMenu } = require("../../helpers/stok");
 
 class CuisineController {
   // Method untuk GET /menu
@@ -13,7 +14,8 @@ class CuisineController {
         include: [{ model: Category, attributes: ["id", "name"], ...(kategori ? { where: { name: kategori } } : {}) }],
         order: [["id", "ASC"]],
       });
-      res.status(200).json(cuisines);
+      const sisa = await sisaPorsiMenu();
+      res.status(200).json(cuisines.map((c) => ({ ...c.toJSON(), sisa_porsi: sisa[c.id] ?? null })));
     } catch (error) {
       next(error);
     }
@@ -26,7 +28,8 @@ class CuisineController {
       if (!Number.isInteger(Number(id))) throw { name: "NotFound" };
       const cuisine = await Cuisine.findByPk(id, { include: [{ model: Category, attributes: ["id", "name"] }] });
       if (!cuisine) throw { name: "NotFound" };
-      res.status(200).json(cuisine);
+      const sisa = await sisaPorsiMenu();
+      res.status(200).json({ ...cuisine.toJSON(), sisa_porsi: sisa[cuisine.id] ?? null });
     } catch (error) {
       next(error);
     }

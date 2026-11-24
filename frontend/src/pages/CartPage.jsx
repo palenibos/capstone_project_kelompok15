@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag, Store, TicketPercent, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import FotoMenu from "../components/customer/FotoMenu";
 import Stepper from "../components/customer/Stepper";
 import Button from "../components/internal/Button";
-import { hapusItem, hitungTotal, kosongkanKeranjang, ubahJumlah, useKeranjang } from "../utils/keranjang";
+import { hapusItem, hitungTotal, jumlahDiKeranjang, kosongkanKeranjang, ubahJumlah, useKeranjang } from "../utils/keranjang";
 import api, { pesanError } from "../utils/axios";
 import { ambilUser } from "../utils/auth";
 import { formatRupiah } from "../utils/format";
@@ -47,7 +47,28 @@ export default function CartPage() {
     tulisSesi("keranjang_catatan", v);
   };
   const [mengirim, setMengirim] = useState(false);
+  const [sisa, setSisa] = useState({}); // id_menu -> sisa porsi (null = tidak dibatasi)
   const { subtotal, pajak, total } = hitungTotal(items);
+
+  // Sisa porsi terbaru agar jumlah di keranjang tidak melebihi stok.
+  useEffect(() => {
+    let aktif = true;
+    api
+      .get("/menu")
+      .then(({ data }) => aktif && setSisa(Object.fromEntries(data.map((m) => [m.id, m.isAvailable ? m.sisa_porsi : 0]))))
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  // Batas untuk satu baris = sisa porsi dikurangi baris lain dengan menu yang sama.
+  const maksBaris = (i) => {
+    const s = sisa[i.id_menu];
+    if (s === undefined || s === null) return 20;
+    return Math.max(0, Math.min(20, s - (jumlahDiKeranjang(items, i.id_menu) - i.jumlah)));
+  };
+  const melebihi = items.some((i) => i.jumlah > maksBaris(i));
 
   if (items.length === 0) {
     return (
@@ -106,8 +127,13 @@ export default function CartPage() {
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <p className="text-sm font-bold">{formatRupiah(i.price * i.jumlah)}</p>
-                <Stepper nilai={i.jumlah} min={0} onUbah={(n) => ubahJumlah(i.kunci, n)} label={i.name} />
+                <Stepper nilai={i.jumlah} min={0} max={maksBaris(i)} onUbah={(n) => ubahJumlah(i.kunci, n)} label={i.name} />
               </div>
+              {i.jumlah > maksBaris(i) && (
+                <p className="mt-1 text-xs text-kmc-danger">
+                  {maksBaris(i) === 0 ? "Stok habis, hapus item ini" : `Stok tinggal ${maksBaris(i)} porsi, kurangi jumlahnya`}
+                </p>
+              )}
             </div>
           </li>
         ))}
@@ -168,7 +194,8 @@ export default function CartPage() {
         <Store size={16} className="shrink-0 text-kmc-acc" /> Bayar di kasir (tunai, QRIS, atau debit) setelah pesanan dikonfirmasi.
       </p>
 
-      <Button className="w-full py-3.5" onClick={konfirmasi} disabled={mengirim}>
+      {melebihi && <p className="text-center text-xs text-kmc-danger">Sesuaikan jumlah yang melebihi stok sebelum memesan.</p>}
+      <Button className="w-full py-3.5" onClick={konfirmasi} disabled={mengirim || melebihi}>
         {mengirim ? "Mengirim pesanan…" : `Konfirmasi Pesanan · ${formatRupiah(total)}`}
       </Button>
     </div>

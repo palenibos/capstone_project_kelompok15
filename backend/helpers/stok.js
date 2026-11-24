@@ -84,4 +84,58 @@ async function kurangiStokDariTransaksi(transaksi, id_pengguna, transaction) {
   await perbaruiKetersediaanMenu(transaction);
 }
 
-module.exports = { statusBahan, formatBahan, ubahStok, perbaruiKetersediaanMenu, kurangiStokDariTransaksi, angka };
+const EPS = 1e-9;
+
+// Sisa porsi tiap menu = min(floor(stok bahan / takaran)) dari resepnya. Menu tanpa resep tidak dibatasi.
+async function sisaPorsiMenu(transaction) {
+  const rows = await sequelize.query(
+    `SELECT r.id_menu, min(floor(b.stok_saat_ini / r.jumlah_pakai + ${EPS}))::int AS sisa
+     FROM resep r JOIN bahan_baku b ON b.id_bahan = r.id_bahan
+     WHERE r.jumlah_pakai > 0 GROUP BY r.id_menu`,
+    { type: sequelize.QueryTypes.SELECT, transaction }
+  );
+  return Object.fromEntries(rows.map((r) => [r.id_menu, Math.max(0, r.sisa)]));
+}
+
+// Memastikan stok cukup untuk seluruh baris pesanan: [{ id_menu, nama, jumlah }].
+// Di dalam transaction, baris bahan dikunci agar pembayaran yang bersamaan tidak saling mendahului.
+async function cekStokPesanan(baris, transaction) {
+  const perMenu = {};
+  for (const b of baris) {
+    perMenu[b.id_menu] = perMenu[b.id_menu] || { nama: b.nama, jumlah: 0 };
+    perMenu[b.id_menu].jumlah += b.jumlah;
+  }
+  const ids = Object.keys(perMenu).map(Number);
+  if (ids.length === 0) return;
+
+  const resep = await sequelize.query(
+    `SELECT r.id_menu, r.id_bahan, r.jumlah_pakai, b.nama_bahan, b.stok_saat_ini
+     FROM resep r JOIN bahan_baku b ON b.id_bahan = r.id_bahan
+     WHERE r.id_menu IN (:ids) AND r.jumlah_pakai > 0
+     ORDER BY r.id_bahan${transaction ? " FOR UPDATE OF b" : ""}`,
+    { replacements: { ids }, type: sequelize.QueryTypes.SELECT, transaction }
+  );
+
+  // 1) Setiap menu sendiri-sendiri tidak boleh melebihi sisa porsinya.
+  for (const id of ids) {
+    const bahanMenu = resep.filter((r) => r.id_menu === id);
+    if (bahanMenu.length === 0) continue;
+    const maks = Math.max(0, Math.min(...bahanMenu.map((r) => Math.floor(Number(r.stok_saat_ini) / Number(r.jumlah_pakai) + EPS))));
+    const { nama, jumlah } = perMenu[id];
+    if (jumlah > maks) {
+      throw { name: "BadRequest", message: maks === 0 ? `${nama} sedang habis` : `${nama} hanya tersisa ${maks} porsi` };
+    }
+  }
+
+  // 2) Bahan yang dipakai beberapa menu dijumlahkan kebutuhannya.
+  const butuh = {};
+  for (const r of resep) {
+    butuh[r.id_bahan] = butuh[r.id_bahan] || { nama: r.nama_bahan, stok: Number(r.stok_saat_ini), total: 0 };
+    butuh[r.id_bahan].total += Number(r.jumlah_pakai) * perMenu[r.id_menu].jumlah;
+  }
+  for (const b of Object.values(butuh)) {
+    if (b.total > b.stok + EPS) throw { name: "BadRequest", message: `Stok ${b.nama} tidak cukup untuk seluruh pesanan ini` };
+  }
+}
+
+module.exports = { statusBahan, formatBahan, ubahStok, perbaruiKetersediaanMenu, kurangiStokDariTransaksi, sisaPorsiMenu, cekStokPesanan, angka };

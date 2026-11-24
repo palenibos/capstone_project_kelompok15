@@ -65,8 +65,8 @@ export default function CategorizedMenu() {
 
   const tambah = (m) => {
     if (punyaOpsi(m)) return setPilih(m);
-    tambahKeKeranjang(m, 1);
-    toast.success(`${m.name} masuk keranjang`);
+    if (tambahKeKeranjang(m, 1)) toast.success(`${m.name} masuk keranjang`);
+    else toast.error(`Stok ${m.name} di keranjang sudah maksimal`);
   };
 
   const chip = (nama) => (
