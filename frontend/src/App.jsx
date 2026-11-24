@@ -19,6 +19,8 @@ import StokBahan from "./pages/admin/StokBahan"
 import Dashboard from "./pages/admin/Dashboard"
 import Pos from "./pages/kasir/Pos"
 import VoucherReward from "./pages/admin/VoucherReward"
+import RekapPresensi from "./pages/admin/RekapPresensi"
+import Presensi from "./pages/internal/Presensi"
 import TransaksiKasir from "./pages/kasir/Transaksi"
 import LaporStok from "./pages/staff/LaporStok"
 import SegeraHadir from "./pages/internal/SegeraHadir"
@@ -81,20 +83,20 @@ export default function App() {
           <Route path="voucher" element={<VoucherReward />} />
           <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
           <Route path="laporan" element={<SegeraHadir judul="Laporan Transaksi" tahap="Prompt 9" />} />
-          <Route path="presensi" element={<SegeraHadir judul="Rekap Presensi" tahap="Prompt 7" />} />
+          <Route path="presensi" element={<RekapPresensi />} />
         </Route>
 
         {/* Kasir */}
         <Route path="/kasir" element={internal(["kasir"])}>
           <Route index element={<Pos />} />
           <Route path="transaksi" element={<TransaksiKasir />} />
-          <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
+          <Route path="presensi" element={<Presensi />} />
         </Route>
 
         {/* Staff operasional */}
         <Route path="/staff" element={internal(["staff_operasional"])}>
           <Route index element={<Navigate to="presensi" replace />} />
-          <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
+          <Route path="presensi" element={<Presensi />} />
           <Route path="lapor-stok" element={<LaporStok />} />
         </Route>
 
