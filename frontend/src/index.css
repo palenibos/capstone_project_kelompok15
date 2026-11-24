@@ -153,3 +153,26 @@
     font-family: var(--font-sans);
   }
 }
+/* Cetak struk 58mm: hanya area struk yang dicetak (body diberi kelas .cetak-struk saat mencetak).
+   Ukuran kertas memakai named page agar tidak memengaruhi cetak halaman lain (mis. laporan A4). */
+@page struk {
+  size: 58mm auto;
+  margin: 0;
+}
+
+@media print {
+  body.cetak-struk * {
+    visibility: hidden;
+  }
+  body.cetak-struk .area-struk,
+  body.cetak-struk .area-struk * {
+    visibility: visible;
+  }
+  body.cetak-struk .area-struk {
+    page: struk;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 58mm;
+  }
+}
