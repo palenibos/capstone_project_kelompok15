@@ -16,6 +16,8 @@ import KelolaPengguna from "./pages/admin/KelolaPengguna"
 import HakAkses from "./pages/admin/HakAkses"
 import StokBahan from "./pages/admin/StokBahan"
 import Dashboard from "./pages/admin/Dashboard"
+import Pos from "./pages/kasir/Pos"
+import TransaksiKasir from "./pages/kasir/Transaksi"
 import LaporStok from "./pages/staff/LaporStok"
 import SegeraHadir from "./pages/internal/SegeraHadir"
 
@@ -74,8 +76,8 @@ export default function App() {
 
         {/* Kasir */}
         <Route path="/kasir" element={internal(["kasir"])}>
-          <Route index element={<SegeraHadir judul="POS" tahap="Prompt 5" />} />
-          <Route path="transaksi" element={<SegeraHadir judul="Transaksi" tahap="Prompt 5" />} />
+          <Route index element={<Pos />} />
+          <Route path="transaksi" element={<TransaksiKasir />} />
           <Route path="presensi" element={<SegeraHadir judul="Presensi" tahap="Prompt 7" />} />
         </Route>
 
