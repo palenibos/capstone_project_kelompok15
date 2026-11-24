@@ -74,13 +74,15 @@ class PresensiController {
   static async saya(req, res, next) {
     try {
       const k = await karyawanSaya(req.user.id);
-      const { tanggal: hariIni } = bagianWib(waktu.sekarang());
+      const sekarang = waktu.sekarang();
+      const { tanggal: hariIni } = bagianWib(sekarang);
       const { awal, akhir } = rentangBulan(req.query.bulan || hariIni.slice(0, 7));
       const [rows, today] = await Promise.all([
         Presensi.findAll({ where: { id_karyawan: k.id_karyawan, tanggal: { [Op.gte]: awal, [Op.lt]: akhir } }, order: [["tanggal", "DESC"]] }),
         Presensi.findOne({ where: { id_karyawan: k.id_karyawan, tanggal: hariIni } }),
       ]);
       res.status(200).json({
+        waktu_server: sekarang.toISOString(), // agar jam di halaman mengikuti server, bukan jam perangkat
         aturan: ATURAN,
         jadwal: k.jam_masuk_jadwal || JADWAL_BAWAAN,
         hari_ini: today ? formatBaris(today) : null,
