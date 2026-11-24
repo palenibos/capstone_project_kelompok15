@@ -94,4 +94,54 @@ class PresensiController {
   }
 }
 
-module.exports = { PresensiController, rentangBulan, formatBaris, ATURAN, JADWAL_BAWAAN };
+const SQL_REKAP = `
+  SELECT k.id_karyawan, coalesce(u."fullName", u.username) AS nama, k.jabatan, k.jam_masuk_jadwal, u."isActive" AS aktif,
+         count(p.id_presensi)::int AS hadir,
+         count(p.id_presensi) FILTER (WHERE p.menit_terlambat > 0)::int AS terlambat,
+         coalesce(sum(p.menit_terlambat), 0)::int AS menit_terlambat,
+         coalesce(sum(p.denda), 0)::int AS denda
+  FROM karyawan k
+  JOIN "Users" u ON u.id = k.id_pengguna
+  LEFT JOIN presensi p ON p.id_karyawan = k.id_karyawan AND p.tanggal >= :awal AND p.tanggal < :akhir
+  WHERE (:id::int IS NULL OR k.id_karyawan = :id)
+  GROUP BY k.id_karyawan, u."fullName", u.username, k.jabatan, k.jam_masuk_jadwal, u."isActive"
+  ORDER BY denda DESC, nama`;
+
+const rekapRows = (rentang, id = null) =>
+  sequelize.query(SQL_REKAP, { replacements: { ...rentang, id }, type: sequelize.QueryTypes.SELECT });
+
+class RekapPresensiController {
+  // GET /presensi/rekap?bulan=YYYY-MM — semua karyawan, termasuk yang belum ada presensi
+  static async rekap(req, res, next) {
+    try {
+      const bulan = req.query.bulan || bagianWib(waktu.sekarang()).tanggal.slice(0, 7);
+      res.status(200).json({ bulan, aturan: ATURAN, karyawan: await rekapRows(rentangBulan(bulan)) });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /presensi/rekap/:id_karyawan?bulan=YYYY-MM — detail harian
+  static async detail(req, res, next) {
+    try {
+      const bulan = req.query.bulan || bagianWib(waktu.sekarang()).tanggal.slice(0, 7);
+      const rentang = rentangBulan(bulan);
+      const id = Number(req.params.id_karyawan);
+      if (!Number.isInteger(id)) throw { name: "NotFound", message: "Karyawan tidak ditemukan" };
+      const [k] = await rekapRows(rentang, id);
+      if (!k) throw { name: "NotFound", message: "Karyawan tidak ditemukan" };
+      const harian = await Presensi.findAll({ where: { id_karyawan: id, tanggal: { [Op.gte]: rentang.awal, [Op.lt]: rentang.akhir } }, order: [["tanggal", "ASC"]] });
+      res.status(200).json({
+        bulan,
+        aturan: ATURAN,
+        karyawan: { id_karyawan: k.id_karyawan, nama: k.nama, jabatan: k.jabatan, jam_masuk_jadwal: k.jam_masuk_jadwal },
+        harian: harian.map(formatBaris),
+        total: { hadir: k.hadir, terlambat: k.terlambat, menit_terlambat: k.menit_terlambat, denda: k.denda },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = { PresensiController, RekapPresensiController, rentangBulan, formatBaris, ATURAN, JADWAL_BAWAAN };

@@ -71,13 +71,19 @@ test("5 menu terlaris bulan berjalan, urut dari terbanyak", async () => {
   expect(m[0].pendapatan).toBeGreaterThan(0);
 });
 
-test("tanpa data analitik: prediksi, forecasting, kebutuhan bahan, presensi kosong", async () => {
+test("tanpa data analitik: prediksi, forecasting, kebutuhan bahan kosong", async () => {
   const res = await request(app).get("/dashboard").set(auth(admin));
   expect(res.body.prediksi_menu).toEqual({ diperbarui: null, items: [] });
   expect(res.body.forecasting).toEqual([]);
   expect(res.body.kebutuhan_bahan).toEqual([]);
-  expect(res.body.rekap_presensi).toEqual([]);
-  expect(res.body.ringkasan).toMatchObject({ terlambat_hari_ini: 0, denda_bulan_ini: 0 });
+});
+
+test("rekap presensi & denda bulan ini sesuai tabel presensi", async () => {
+  const res = await request(app).get("/dashboard").set(auth(admin));
+  const bulan = tanggalWib(0).slice(0, 7);
+  const [[harap]] = [await q(`SELECT count(DISTINCT id_karyawan)::int n, coalesce(sum(denda),0)::int denda FROM presensi WHERE to_char(tanggal,'YYYY-MM') = :b AND tanggal <= :t`, { b: bulan, t: tanggalWib(0) })];
+  expect(res.body.rekap_presensi).toHaveLength(harap.n);
+  expect(res.body.ringkasan.denda_bulan_ini).toBe(harap.denda);
 });
 
 test("bila ada hasil analitik, dashboard menampilkannya", async () => {

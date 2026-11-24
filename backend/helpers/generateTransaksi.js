@@ -171,3 +171,4 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
 }
 
 module.exports = generateTransaksi;
+module.exports.mulberry32 = mulberry32;
