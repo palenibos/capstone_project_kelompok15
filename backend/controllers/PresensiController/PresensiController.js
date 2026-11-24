@@ -5,6 +5,7 @@ const {
   MENIT_PER_DENDA,
   DENDA_PER_BLOK,
   JADWAL_BAWAAN,
+  KETERANGAN_LIBUR,
   bagianWib,
   jadwalHari,
   nilaiPresensi,
@@ -48,6 +49,7 @@ async function karyawanSaya(userId, transaction) {
 
 class PresensiController {
   // POST /presensi/masuk — jam dari server; denda dihitung dari jadwal shift hari itu.
+  // Hari libur/izin/sakit tidak bisa absen.
   static async masuk(req, res, next) {
     try {
       const baris = await sequelize.transaction(async (transaction) => {
@@ -56,11 +58,11 @@ class PresensiController {
         if (await Presensi.findOne({ where: { id_karyawan: k.id_karyawan, tanggal }, transaction })) {
           throw salah("Kamu sudah absen masuk hari ini");
         }
-        const shift = await JadwalShift.findOne({ where: { id_karyawan: k.id_karyawan, tanggal }, transaction });
-        return Presensi.create(
-          { id_karyawan: k.id_karyawan, tanggal, jam_masuk: jam, jam_pulang: null, ...nilaiPresensi(jam, jadwalHari(k.jam_masuk_jadwal, shift)) },
-          { transaction }
-        );
+        const jadwal = jadwalHari(k.jam_masuk_jadwal, await JadwalShift.findOne({ where: { id_karyawan: k.id_karyawan, tanggal }, transaction }));
+        if (jadwal.libur) {
+          throw salah(jadwal.keterangan ? `Hari ini kamu tercatat ${jadwal.keterangan}, tidak bisa absen` : "Hari ini jadwalmu libur, tidak bisa absen");
+        }
+        return Presensi.create({ id_karyawan: k.id_karyawan, tanggal, jam_masuk: jam, jam_pulang: null, ...nilaiPresensi(jam, jadwal) }, { transaction });
       });
       res.status(201).json(formatBaris(baris));
     } catch (error) {
@@ -109,6 +111,7 @@ class PresensiController {
         aturan: ATURAN,
         jadwal: mendatang[0].jam_masuk,
         libur_hari_ini: mendatang[0].libur,
+        keterangan_hari_ini: mendatang[0].keterangan,
         jadwal_mendatang: mendatang,
         hari_ini: today ? formatBaris(today) : null,
         riwayat: rows.map(formatBaris),
@@ -131,18 +134,19 @@ const SQL_KARYAWAN_REKAP = `
   JOIN "Users" u ON u.id = k.id_pengguna
   WHERE (:id::int IS NULL OR k.id_karyawan = :id)`;
 
-// Baris harian satu karyawan: semua hari presensi, plus hari kerja yang sudah lewat tanpa absen
-// (tidak hadir) dan hari libur. Hari ini dan seterusnya belum dihitung tidak hadir.
+// Baris harian satu karyawan sampai hari ini: semua hari presensi, hari libur/izin/sakit, dan hari kerja
+// yang sudah lewat tanpa absen (tidak hadir). Hari kerja hari ini belum dihitung tidak hadir.
 function susunHarian(k, presensi, shift, { awal, akhir }, hariIni) {
   const pPeta = new Map(presensi.map((p) => [p.tanggal, p]));
   const sPeta = new Map(shift.map((s) => [s.tanggal, s]));
   const tanggal = new Set(pPeta.keys());
-  const batas = akhir < hariIni ? akhir : hariIni;
+  const batas = akhir <= hariIni ? akhir : geserTanggal(hariIni, 1);
   for (let t = k.mulai_hitung > awal ? k.mulai_hitung : awal; t < batas; t = geserTanggal(t, 1)) tanggal.add(t);
-  return [...tanggal].sort().map((t) => {
+  const harian = [...tanggal].sort().map((t) => {
     const p = pPeta.get(t);
     if (p) return { ...formatBaris(p), status: statusPresensi(p) };
     const j = jadwalHari(k.jam_masuk_jadwal, sPeta.get(t));
+    if (!j.libur && t >= hariIni) return null;
     return {
       id_presensi: null,
       tanggal: t,
@@ -152,9 +156,10 @@ function susunHarian(k, presensi, shift, { awal, akhir }, hariIni) {
       di_luar_jadwal: false,
       menit_terlambat: 0,
       denda: 0,
-      status: j.libur ? "libur" : "tidak_hadir",
+      status: j.libur ? j.keterangan || "libur" : "tidak_hadir",
     };
   });
+  return harian.filter(Boolean);
 }
 
 function totalHarian(harian) {
@@ -166,6 +171,8 @@ function totalHarian(harian) {
     denda: ada.reduce((s, h) => s + h.denda, 0),
     di_luar_jadwal: ada.filter((h) => h.di_luar_jadwal).length,
     tidak_hadir: harian.filter((h) => h.status === "tidak_hadir").length,
+    izin: harian.filter((h) => h.status === "izin").length,
+    sakit: harian.filter((h) => h.status === "sakit").length,
   };
 }
 
@@ -210,13 +217,13 @@ class RekapPresensiController {
       if (!Number.isInteger(id) || id < 1 || id > INT_MAKS) throw { name: "NotFound", message: "Karyawan tidak ditemukan" };
       const [k] = await susunRekap(rentang, id);
       if (!k) throw { name: "NotFound", message: "Karyawan tidak ditemukan" };
-      const { harian, hadir, terlambat, menit_terlambat, denda, di_luar_jadwal, tidak_hadir } = k;
+      const { harian, hadir, terlambat, menit_terlambat, denda, di_luar_jadwal, tidak_hadir, izin, sakit } = k;
       res.status(200).json({
         bulan,
         aturan: ATURAN,
         karyawan: { id_karyawan: k.id_karyawan, nama: k.nama, jabatan: k.jabatan, jam_masuk_jadwal: k.jam_masuk_jadwal },
         harian,
-        total: { hadir, terlambat, menit_terlambat, denda, di_luar_jadwal, tidak_hadir },
+        total: { hadir, terlambat, menit_terlambat, denda, di_luar_jadwal, tidak_hadir, izin, sakit },
       });
     } catch (error) {
       next(error);
@@ -231,7 +238,7 @@ const SQL_KARYAWAN_JADWAL = `
   WHERE u.role IN ('kasir', 'staff_operasional') AND u."isActive"
   ORDER BY nama`;
 
-const formatShift = (j) => ({ id_karyawan: j.id_karyawan, tanggal: j.tanggal, jam_masuk: j.jam_masuk, libur: j.libur });
+const formatShift = (j) => ({ id_karyawan: j.id_karyawan, tanggal: j.tanggal, jam_masuk: j.jam_masuk, libur: j.libur, keterangan: j.keterangan });
 
 class JadwalShiftController {
   // GET /presensi/jadwal?mulai=YYYY-MM-DD — jadwal satu minggu (Senin–Minggu) yang memuat tanggal itu
@@ -251,8 +258,9 @@ class JadwalShiftController {
     }
   }
 
-  // PUT /presensi/jadwal — { items: [{ id_karyawan, tanggal, jam_masuk?, libur? }] }
-  // Isi jam → hari kerja dengan jam itu; libur: true → libur; keduanya kosong → hapus (kembali ke jam default).
+  // PUT /presensi/jadwal — { items: [{ id_karyawan, tanggal, jam_masuk?, libur?, keterangan? }] }
+  // Isi jam → hari kerja dengan jam itu; libur: true → libur (keterangan "izin"/"sakit" juga berarti tidak masuk);
+  // semua kosong → hapus (kembali ke jam default).
   // Presensi yang sudah ada di tanggal itu dihitung ulang mengikuti jadwal baru.
   static async simpan(req, res, next) {
     try {
@@ -267,8 +275,10 @@ class JadwalShiftController {
         const jam = it.jam_masuk === undefined || it.jam_masuk === null || it.jam_masuk === "" ? null : it.jam_masuk;
         if (jam !== null && (typeof jam !== "string" || !RE_JAM.test(jam))) throw salah("Format jam harus HH:MM");
         if (it.libur !== undefined && typeof it.libur !== "boolean") throw salah("Libur harus true atau false");
-        const libur = it.libur === true;
-        return { id_karyawan: id, tanggal: it.tanggal, jam_masuk: libur || !jam ? null : jam.length === 5 ? `${jam}:00` : jam, libur };
+        const keterangan = it.keterangan === undefined || it.keterangan === null || it.keterangan === "" ? null : it.keterangan;
+        if (keterangan !== null && !KETERANGAN_LIBUR.includes(keterangan)) throw salah("Keterangan harus izin atau sakit");
+        const libur = it.libur === true || keterangan !== null;
+        return { id_karyawan: id, tanggal: it.tanggal, jam_masuk: libur || !jam ? null : jam.length === 5 ? `${jam}:00` : jam, libur, keterangan };
       });
 
       const hasil = await sequelize.transaction(async (transaction) => {
@@ -281,7 +291,7 @@ class JadwalShiftController {
         for (const b of bersih) {
           const where = { id_karyawan: b.id_karyawan, tanggal: b.tanggal };
           const lama = await JadwalShift.findOne({ where, transaction, lock: transaction.LOCK.UPDATE });
-          const baru = b.libur || b.jam_masuk ? { jam_masuk: b.jam_masuk, libur: b.libur } : null;
+          const baru = b.libur || b.jam_masuk ? { jam_masuk: b.jam_masuk, libur: b.libur, keterangan: b.keterangan } : null;
           if (baru && lama) await lama.update(baru, { transaction });
           else if (baru) await JadwalShift.create({ ...where, ...baru }, { transaction });
           else if (lama) await lama.destroy({ transaction });

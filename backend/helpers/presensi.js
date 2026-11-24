@@ -19,14 +19,17 @@ function bagianWib(date) {
   return { tanggal: iso.slice(0, 10), jam: iso.slice(11, 19) };
 }
 
-// Jadwal satu hari: baris jadwal_shift (libur / jam masuk) menang; tanpa baris → jam default karyawan.
+const KETERANGAN_LIBUR = ["izin", "sakit"];
+
+// Jadwal satu hari: baris jadwal_shift (libur/izin/sakit atau jam masuk) menang; tanpa baris → jam default karyawan.
 function jadwalHari(jamDefault, baris) {
-  if (baris?.libur) return { jam_masuk: null, libur: true };
-  if (baris?.jam_masuk) return { jam_masuk: baris.jam_masuk, libur: false };
-  return { jam_masuk: jamDefault || JADWAL_BAWAAN, libur: false };
+  if (baris?.libur) return { jam_masuk: null, libur: true, keterangan: baris.keterangan || null };
+  if (baris?.jam_masuk) return { jam_masuk: baris.jam_masuk, libur: false, keterangan: null };
+  return { jam_masuk: jamDefault || JADWAL_BAWAAN, libur: false, keterangan: null };
 }
 
-// Kolom presensi yang bergantung pada jadwal hari itu. Absen di hari libur: tanpa denda, di luar jadwal.
+// Kolom presensi yang bergantung pada jadwal hari itu. Bila admin mengubah hari yang sudah diabsen menjadi
+// libur/izin/sakit, absennya tetap tercatat tanpa denda dan ditandai di luar jadwal.
 function nilaiPresensi(jamMasuk, jadwal) {
   if (jadwal.libur) return { jam_masuk_jadwal: null, di_luar_jadwal: true, menit_terlambat: 0, denda: 0 };
   const menit = menitTerlambat(jamMasuk, jadwal.jam_masuk);
@@ -56,6 +59,7 @@ module.exports = {
   MENIT_PER_DENDA,
   DENDA_PER_BLOK,
   JADWAL_BAWAAN,
+  KETERANGAN_LIBUR,
   hitungDenda,
   menitTerlambat,
   bagianWib,

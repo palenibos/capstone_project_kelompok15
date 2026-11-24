@@ -14,6 +14,7 @@ module.exports = (sequelize, DataTypes) => {
       tanggal: { type: DataTypes.DATEONLY, allowNull: false },
       jam_masuk: { type: DataTypes.TIME },
       libur: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      keterangan: { type: DataTypes.STRING(10) }, // null = libur biasa, "izin", atau "sakit"
     },
     { sequelize, modelName: "JadwalShift", tableName: "jadwal_shift" }
   );

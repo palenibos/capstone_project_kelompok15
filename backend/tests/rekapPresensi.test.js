@@ -28,6 +28,8 @@ test("data contoh: bulan lalu sampai kemarin, mengikuti jadwal shift, denda sesu
     expect(r.denda).toBe(hitungDenda(r.menit_terlambat));
   }
   expect(new Set(rows.map((r) => r.jam_masuk_jadwal))).toEqual(new Set(["08:00:00", "15:00:00"]));
+  const ket = await q(`SELECT keterangan, count(*)::int n FROM jadwal_shift WHERE libur GROUP BY keterangan`);
+  expect(new Set(ket.map((k) => k.keterangan))).toEqual(new Set(["izin", "sakit", null]));
   expect(rows.some((r) => r.menit_terlambat > 0)).toBe(true);
   expect(rows.every((r) => r.tanggal < tanggalWib(0) && r.tanggal >= `${bulanLalu()}-01`)).toBe(true);
 });
