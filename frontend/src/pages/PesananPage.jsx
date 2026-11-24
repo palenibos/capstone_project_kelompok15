@@ -104,6 +104,12 @@ export default function PesananPage() {
               <span>{formatRupiah(i.subtotal)}</span>
             </li>
           ))}
+          {pesanan.potongan_voucher > 0 && (
+            <li className="flex justify-between border-t border-kmc-border pt-1.5 text-kmc-success">
+              <span>Voucher {pesanan.voucher?.kode_voucher}</span>
+              <span>−{formatRupiah(pesanan.potongan_voucher)}</span>
+            </li>
+          )}
           <li className="flex justify-between border-t border-kmc-border pt-1.5 text-kmc-muted">
             <span>PBJT 10%</span>
             <span>{formatRupiah(pesanan.pajak_pbjt)}</span>

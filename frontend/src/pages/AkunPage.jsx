@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, LogOut, ReceiptText } from "lucide-react";
+import { ChevronRight, LogOut, ReceiptText, TicketPercent } from "lucide-react";
 import Avatar from "../components/internal/Avatar";
 import Badge from "../components/internal/Badge";
 import api from "../utils/axios";
@@ -20,15 +20,17 @@ export default function AkunPage() {
   const user = ambilUser();
   const [profil, setProfil] = useState(null);
   const [pesanan, setPesanan] = useState([]);
+  const [voucher, setVoucher] = useState([]);
 
   useEffect(() => {
     if (user?.role !== "customer") return;
     let aktif = true;
-    Promise.all([api.get("/me"), api.get("/pesanan/saya")])
-      .then(([a, b]) => {
+    Promise.all([api.get("/me"), api.get("/pesanan/saya"), api.get("/poin/voucher")])
+      .then(([a, b, c]) => {
         if (!aktif) return;
         setProfil(a.data);
         setPesanan(b.data);
+        setVoucher(c.data);
       })
       .catch(() => {});
     return () => {
@@ -74,6 +76,34 @@ export default function AkunPage() {
           Buka halaman {LABEL_ROLE[user.role]} <ChevronRight size={18} />
         </Link>
       ) : (
+        <>
+        <section>
+          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
+            <TicketPercent size={18} className="text-kmc-acc" /> Voucher Saya
+          </h2>
+          {voucher.length === 0 ? (
+            <p className="text-sm text-kmc-muted2">
+              Belum punya voucher.{" "}
+              <Link to="/poin/tukar" className="font-semibold text-kmc-acc">
+                Tukar poin
+              </Link>
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {voucher.slice(0, 8).map((v) => (
+                <li key={v.kode_voucher} className={`flex items-center justify-between gap-3 rounded-2xl border border-kmc-border bg-kmc-surface/70 p-3 ${v.status_penukaran === "aktif" ? "" : "opacity-60"}`}>
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-bold tracking-wider text-kmc-acc">{v.kode_voucher}</p>
+                    <p className="truncate text-xs text-kmc-muted2">{v.nama_reward}</p>
+                  </div>
+                  <Badge variant={v.status_penukaran === "aktif" ? "success" : v.status_penukaran === "terpakai" ? "neutral" : "danger"}>
+                    {v.status_penukaran === "aktif" ? "Aktif" : v.status_penukaran === "terpakai" ? "Terpakai" : "Kedaluwarsa"}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         <section>
           <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
             <ReceiptText size={18} className="text-kmc-acc" /> Riwayat Pesanan
@@ -98,6 +128,7 @@ export default function AkunPage() {
             </ul>
           )}
         </section>
+        </>
       )}
 
       <button type="button" onClick={keluar} className="flex w-full items-center justify-center gap-2 rounded-xl border border-kmc-border py-3 text-sm font-semibold text-kmc-muted hover:text-kmc-danger cursor-pointer">

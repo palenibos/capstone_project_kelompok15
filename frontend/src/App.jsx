@@ -11,12 +11,14 @@ import MenuDetailPage from "./pages/MenuDetailPage"
 import CartPage from "./pages/CartPage"
 import PesananPage from "./pages/PesananPage"
 import PoinPage from "./pages/PoinPage"
+import TukarPoinPage from "./pages/TukarPoinPage"
 import AkunPage from "./pages/AkunPage"
 import KelolaPengguna from "./pages/admin/KelolaPengguna"
 import HakAkses from "./pages/admin/HakAkses"
 import StokBahan from "./pages/admin/StokBahan"
 import Dashboard from "./pages/admin/Dashboard"
 import Pos from "./pages/kasir/Pos"
+import VoucherReward from "./pages/admin/VoucherReward"
 import TransaksiKasir from "./pages/kasir/Transaksi"
 import LaporStok from "./pages/staff/LaporStok"
 import SegeraHadir from "./pages/internal/SegeraHadir"
@@ -46,6 +48,14 @@ export default function App() {
           <Route path="/menu/:id" element={<MenuDetailPage />} />
           <Route path="/keranjang" element={<CartPage />} />
           <Route path="/poin" element={<PoinPage />} />
+          <Route
+            path="/poin/tukar"
+            element={
+              <RequireRole roles={["customer"]}>
+                <TukarPoinPage />
+              </RequireRole>
+            }
+          />
           <Route path="/akun" element={<AkunPage />} />
           <Route
             path="/pesanan/:no"
@@ -68,7 +78,7 @@ export default function App() {
           <Route path="pengguna" element={<KelolaPengguna />} />
           <Route path="hak-akses" element={<HakAkses />} />
           <Route path="stok" element={<StokBahan />} />
-          <Route path="voucher" element={<SegeraHadir judul="Voucher & Reward" tahap="Prompt 6" />} />
+          <Route path="voucher" element={<VoucherReward />} />
           <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
           <Route path="laporan" element={<SegeraHadir judul="Laporan Transaksi" tahap="Prompt 9" />} />
           <Route path="presensi" element={<SegeraHadir judul="Rekap Presensi" tahap="Prompt 7" />} />
