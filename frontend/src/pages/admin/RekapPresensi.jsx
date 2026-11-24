@@ -60,7 +60,7 @@ export default function RekapPresensi() {
 
   const bukaDetail = async (k) => {
     try {
-      const { data: d } = await api.get(`/presensi/rekap/${k.id_karyawan}`, { params: { bulan } });
+      const { data: d } = await api.get(`/presensi/rekap/${k.id_karyawan}`, { params: { bulan: data.bulan } });
       setDetail(d);
     } catch (e) {
       toast.error(pesanError(e, "Detail gagal dimuat"));
@@ -71,7 +71,8 @@ export default function RekapPresensi() {
   const total = karyawan.reduce((s, k) => ({ terlambat: s.terlambat + k.terlambat, denda: s.denda + k.denda }), { terlambat: 0, denda: 0 });
 
   const csv = () =>
-    unduhCsv(`rekap-presensi-${bulan}.csv`, [
+    // Nama file mengikuti bulan data yang sedang tampil, bukan bulan yang baru dipilih.
+    unduhCsv(`rekap-presensi-${data.bulan}.csv`, [
       ["Nama", "Jabatan", "Hadir", "Terlambat", "Total menit terlambat", "Total denda"],
       ...karyawan.map((k) => [k.nama, k.jabatan || "", k.hadir, k.terlambat, k.menit_terlambat, k.denda]),
     ]);

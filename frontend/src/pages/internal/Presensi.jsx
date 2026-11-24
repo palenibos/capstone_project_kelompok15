@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarCheck, Clock, LogIn, LogOut } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
@@ -13,33 +13,58 @@ const tglPanjang = (t) => new Intl.DateTimeFormat("id-ID", { weekday: "short", d
 const fmtJam = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" });
 const fmtTgl = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
+const tanggalWib = (d) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+
 // Presensi untuk kasir & staff operasional. Jam dicatat oleh server (WIB).
+// Halaman memuat ulang saat absen gagal, saat tab kembali aktif, dan saat hari (WIB) berganti,
+// agar tablet yang dibiarkan terbuka tidak menampilkan status kemarin.
 export default function Presensi() {
   const [data, setData] = useState(null);
-  const [kini, setKini] = useState(() => new Date());
+  const [galat, setGalat] = useState("");
+  const [selisih, setSelisih] = useState(0); // jam server − jam perangkat (ms)
+  const [detak, setDetak] = useState(() => Date.now());
   const [konfirmasi, setKonfirmasi] = useState(null); // "masuk" | "pulang"
   const [mengirim, setMengirim] = useState(false);
+  const tanggalMuat = useRef(null);
+  const kini = new Date(detak + selisih);
 
-  const ambil = () => api.get("/presensi/saya").then(({ data: d }) => d);
   const muat = useCallback(async () => {
     try {
-      setData(await ambil());
+      const { data: d } = await api.get("/presensi/saya");
+      const server = new Date(d.waktu_server);
+      setSelisih(server.getTime() - Date.now());
+      tanggalMuat.current = tanggalWib(server);
+      setData(d);
+      setGalat("");
     } catch (e) {
-      toast.error(pesanError(e, "Presensi gagal dimuat"));
+      setGalat(pesanError(e, "Presensi gagal dimuat"));
     }
   }, []);
 
   useEffect(() => {
     let aktif = true;
-    ambil()
-      .then((d) => aktif && setData(d))
-      .catch((e) => aktif && toast.error(pesanError(e, "Presensi gagal dimuat")));
-    const jam = setInterval(() => setKini(new Date()), 1000);
+    const muatAman = () => aktif && muat();
+    muatAman();
+    const segarkan = () => document.visibilityState !== "hidden" && muatAman();
+    document.addEventListener("visibilitychange", segarkan);
+    window.addEventListener("focus", segarkan);
+    const jam = setInterval(() => setDetak(Date.now()), 1000);
     return () => {
       aktif = false;
       clearInterval(jam);
+      document.removeEventListener("visibilitychange", segarkan);
+      window.removeEventListener("focus", segarkan);
     };
-  }, []);
+  }, [muat]);
+
+  // Hari berganti (WIB) → muat status hari yang baru.
+  const hariSekarang = tanggalWib(kini);
+  useEffect(() => {
+    if (tanggalMuat.current && hariSekarang !== tanggalMuat.current) {
+      tanggalMuat.current = hariSekarang;
+      muat();
+    }
+  }, [hariSekarang, muat]);
 
   const kirim = async () => {
     setMengirim(true);
@@ -50,16 +75,26 @@ export default function Presensi() {
       } else {
         toast.success(`Absen pulang ${jamPendek(p.jam_pulang)}`);
       }
-      setKonfirmasi(null);
-      await muat();
     } catch (e) {
       toast.error(pesanError(e, "Absen gagal"));
-      setKonfirmasi(null);
     } finally {
+      // Berhasil atau gagal (mis. sudah absen di perangkat lain), tampilkan status terbaru dari server.
+      setKonfirmasi(null);
       setMengirim(false);
+      await muat();
     }
   };
 
+  if (!data && galat) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-kmc-danger/40 bg-kmc-danger/10 px-6 py-12 text-center">
+        <p className="font-semibold text-kmc-danger">{galat}</p>
+        <Button variant="outline" onClick={muat}>
+          Coba lagi
+        </Button>
+      </div>
+    );
+  }
   if (!data) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat presensi…</p>;
   const h = data.hari_ini;
 

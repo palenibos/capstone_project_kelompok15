@@ -86,3 +86,27 @@ test("GET /presensi/saya: jadwal, status hari ini, riwayat dan total denda bulan
   const salah = await request(app).get("/presensi/saya?bulan=2025-1").set(auth(kasir));
   expect([salah.status, salah.body.message]).toEqual([400, "Format bulan harus YYYY-MM"]);
 });
+
+describe("review: waktu server & akun yang tidak boleh absen", () => {
+  test("GET /presensi/saya menyertakan waktu server untuk jam di halaman", async () => {
+    waktu.atur(wib("2025-01-06", "18:00:00"));
+    const res = await request(app).get("/presensi/saya?bulan=2025-01").set(auth(kasir));
+    expect(res.body.waktu_server).toBe(wib("2025-01-06", "18:00:00").toISOString());
+  });
+
+  test("akun karyawan nonaktif tidak bisa absen (401)", async () => {
+    const token = await tokenUntuk("dewi@kosanmantan.id");
+    await sequelize.query(`UPDATE "Users" SET "isActive"=false WHERE email='dewi@kosanmantan.id'`);
+    const res = await masuk(token);
+    await sequelize.query(`UPDATE "Users" SET "isActive"=true WHERE email='dewi@kosanmantan.id'`);
+    expect([res.status, res.body.message]).toEqual([401, "Akun dinonaktifkan"]);
+  });
+
+  test("karyawan yang dijadikan admin tidak bisa absen (403)", async () => {
+    const token = await tokenUntuk("eko@kosanmantan.id");
+    await sequelize.query(`UPDATE "Users" SET role='admin' WHERE email='eko@kosanmantan.id'`);
+    const res = await masuk(token);
+    await sequelize.query(`UPDATE "Users" SET role='staff_operasional' WHERE email='eko@kosanmantan.id'`);
+    expect(res.status).toBe(403);
+  });
+});
