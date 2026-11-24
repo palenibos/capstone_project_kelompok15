@@ -1,7 +1,7 @@
 const { Cuisine, Pelanggan, Transaksi, DetailTransaksi, sequelize } = require("../../models");
+const { buatTransaksi } = require("../../helpers/transaksi");
 
 const STATUS_DIBAYAR = ["diproses", "siap_diambil", "selesai"];
-const JENIS = ["dine_in", "take_away"];
 
 function formatPesanan(t) {
   return {
@@ -62,56 +62,14 @@ class PesananController {
   static async buat(req, res, next) {
     try {
       const body = req.body ?? {};
-      const items = Array.isArray(body.items) ? body.items : [];
-      if (items.length === 0) throw { name: "BadRequest", message: "Keranjang masih kosong" };
-      if (!JENIS.includes(body.jenis_pesanan)) throw { name: "BadRequest", message: "Jenis pesanan harus Makan di Tempat atau Bawa Pulang" };
-      for (const it of items) {
-        if (!Number.isInteger(it?.jumlah) || it.jumlah < 1 || it.jumlah > 20) {
-          throw { name: "BadRequest", message: "Jumlah setiap menu 1 sampai 20" };
-        }
-      }
-
       const id = await sequelize.transaction(async (transaction) => {
-        const ids = [...new Set(items.map((it) => Number(it.id_menu)))];
-        const menu = await Cuisine.findAll({ where: { id: ids.filter(Number.isInteger) }, transaction });
-        const perId = Object.fromEntries(menu.map((m) => [m.id, m]));
-
-        const detail = items.map((it) => {
-          const m = perId[Number(it.id_menu)];
-          if (!m) throw { name: "BadRequest", message: "Menu tidak ditemukan" };
-          if (!m.isAvailable) throw { name: "BadRequest", message: `${m.name} sedang habis` };
-          const catatan = typeof it.catatan_item === "string" && it.catatan_item.trim() ? it.catatan_item.trim().slice(0, 120) : null;
-          return { id_menu: m.id, jumlah: it.jumlah, harga_satuan: m.price, subtotal: m.price * it.jumlah, catatan_item: catatan };
-        });
-
-        const subtotal = detail.reduce((s, d) => s + d.subtotal, 0);
-        const potongan = 0; // voucher menyusul (Prompt 6)
-        const pajak = Math.round(0.1 * (subtotal - potongan));
         const pelanggan = await pelangganDari(req.user.id, transaction);
-        const sekarang = new Date();
-
-        // Nomor transaksi diturunkan dari id agar selalu unik dan berurutan.
-        const t = await Transaksi.create(
-          {
-            no_transaksi: `TMP-${req.user.id}-${sekarang.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
-            id_pelanggan: pelanggan.id_pelanggan,
-            tanggal_waktu: sekarang,
-            sumber_pesanan: "website",
-            jenis_pesanan: body.jenis_pesanan,
-            status_pesanan: "menunggu_pembayaran",
-            subtotal,
-            potongan_voucher: potongan,
-            pajak_pbjt: pajak,
-            total: subtotal - potongan + pajak,
-            catatan: typeof body.catatan === "string" && body.catatan.trim() ? body.catatan.trim().slice(0, 200) : null,
-          },
-          { transaction }
+        const t = await buatTransaksi(
+          { items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "website", id_pelanggan: pelanggan.id_pelanggan, catatan: body.catatan },
+          transaction
         );
-        await t.update({ no_transaksi: `TRX-${String(t.id_transaksi).padStart(4, "0")}` }, { transaction });
-        await DetailTransaksi.bulkCreate(detail.map((d) => ({ ...d, id_transaksi: t.id_transaksi })), { transaction });
         return t.id_transaksi;
       });
-
       const t = await Transaksi.findByPk(id, { include: sertakanDetail });
       res.status(201).json(formatPesanan(t));
     } catch (error) {
