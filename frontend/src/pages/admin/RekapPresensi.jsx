@@ -7,6 +7,7 @@ import Card from "../../components/internal/Card";
 import Modal from "../../components/internal/Modal";
 import Tabs from "../../components/internal/Tabs";
 import JadwalShift from "./JadwalShift";
+import JaringanAbsen from "./JaringanAbsen";
 import api, { pesanError } from "../../utils/axios";
 import { formatRupiah } from "../../utils/format";
 
@@ -102,15 +103,19 @@ export default function RekapPresensi() {
       items={[
         { value: "rekap", label: "Rekap & Denda" },
         { value: "jadwal", label: "Jadwal Shift" },
+        { value: "jaringan", label: "Jaringan Absen" },
       ]}
     />
   );
-  // Jadwal tetap terpasang saat tab berganti agar perubahan yang belum disimpan tidak hilang.
+  // Tab tetap terpasang saat berganti agar perubahan yang belum disimpan tidak hilang.
   return (
     <div className="space-y-5">
       {tabBar}
       <div hidden={tab !== "jadwal"}>
         <JadwalShift onTersimpan={() => setVersi((v) => v + 1)} />
+      </div>
+      <div hidden={tab !== "jaringan"}>
+        <JaringanAbsen />
       </div>
       <div hidden={tab !== "rekap"} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

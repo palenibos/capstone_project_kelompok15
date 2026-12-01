@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarCheck, CalendarRange, Clock, LogIn, LogOut } from "lucide-react";
+import { CalendarCheck, CalendarRange, Clock, LogIn, LogOut, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
 import Button from "../../components/internal/Button";
@@ -28,6 +28,7 @@ export default function Presensi() {
   const [detak, setDetak] = useState(() => Date.now());
   const [konfirmasi, setKonfirmasi] = useState(null); // "masuk" | "pulang"
   const [mengirim, setMengirim] = useState(false);
+  const [mengecek, setMengecek] = useState(false);
   const tanggalMuat = useRef(null);
   const kini = new Date(detak + selisih);
 
@@ -102,6 +103,14 @@ export default function Presensi() {
   const h = data.hari_ini;
   const ketLibur = data.keterangan_hari_ini; // "izin" | "sakit" | null
   const infoLibur = ketLibur ? `Hari ini kamu tercatat ${ketLibur}` : "Hari ini jadwalmu libur";
+  const bisaMasuk = !h && !data.libur_hari_ini;
+  const bisaPulang = h && !h.jam_pulang;
+  const diLuarJaringan = data.jaringan?.dibatasi && !data.jaringan.sesuai;
+  const cekLagi = async () => {
+    setMengecek(true);
+    await muat();
+    setMengecek(false);
+  };
 
   return (
     <div className="space-y-5">
@@ -123,15 +132,30 @@ export default function Presensi() {
           {!h && data.libur_hari_ini && (
             <p className="mt-2 w-full max-w-xs rounded-2xl border border-kmc-border bg-white/5 px-4 py-4 text-sm text-kmc-muted">Tidak ada absen hari ini</p>
           )}
-          {!h && !data.libur_hari_ini && (
+          {(bisaMasuk || bisaPulang) && diLuarJaringan && (
+            <div role="alert" className="mt-2 flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-kmc-danger/40 bg-kmc-danger/10 px-5 py-4">
+              <p className="flex items-center gap-2 text-sm font-semibold text-kmc-danger">
+                <WifiOff size={18} /> Sambungkan ke WiFi Kosan Mantan untuk absen
+              </p>
+              <Button variant="outline" icon={RefreshCw} className="px-3 py-2" disabled={mengecek} onClick={cekLagi}>
+                {mengecek ? "Mengecek…" : "Cek lagi"}
+              </Button>
+            </div>
+          )}
+          {bisaMasuk && !diLuarJaringan && (
             <Button icon={LogIn} className="mt-2 w-full max-w-xs py-4 text-base" onClick={() => setKonfirmasi("masuk")}>
               Absen Masuk
             </Button>
           )}
-          {h && !h.jam_pulang && (
+          {bisaPulang && !diLuarJaringan && (
             <Button icon={LogOut} variant="outline" className="mt-2 w-full max-w-xs border-kmc-acc py-4 text-base text-kmc-acc" onClick={() => setKonfirmasi("pulang")}>
               Absen Pulang
             </Button>
+          )}
+          {(bisaMasuk || bisaPulang) && data.jaringan?.dibatasi && data.jaringan.sesuai && (
+            <p className="flex items-center gap-1.5 text-xs text-kmc-success">
+              <Wifi size={14} /> Tersambung ke WiFi kafe
+            </p>
           )}
         </section>
 
