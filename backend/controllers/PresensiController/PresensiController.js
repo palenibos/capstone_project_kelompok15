@@ -1,6 +1,8 @@
 const { Op } = require("sequelize");
 const { Karyawan, Presensi, JadwalShift, sequelize } = require("../../models");
 const waktu = require("../../helpers/waktu");
+const { statusJaringan, wajibDariJaringanKafe } = require("../../helpers/aturanAbsen");
+const { ipKlien } = require("../../helpers/jaringan");
 const {
   MENIT_PER_DENDA,
   DENDA_PER_BLOK,
@@ -52,6 +54,7 @@ class PresensiController {
   // Hari libur/izin/sakit tidak bisa absen.
   static async masuk(req, res, next) {
     try {
+      await wajibDariJaringanKafe(ipKlien(req));
       const baris = await sequelize.transaction(async (transaction) => {
         const k = await karyawanSaya(req.user.id, transaction);
         const { tanggal, jam } = bagianWib(waktu.sekarang());
@@ -74,6 +77,7 @@ class PresensiController {
   // POST /presensi/pulang
   static async pulang(req, res, next) {
     try {
+      await wajibDariJaringanKafe(ipKlien(req));
       const baris = await sequelize.transaction(async (transaction) => {
         const k = await karyawanSaya(req.user.id, transaction);
         const { tanggal, jam } = bagianWib(waktu.sekarang());
@@ -96,10 +100,11 @@ class PresensiController {
       const sekarang = waktu.sekarang();
       const { tanggal: hariIni } = bagianWib(sekarang);
       const { awal, akhir } = rentangBulan(req.query.bulan || hariIni.slice(0, 7));
-      const [rows, today, shift] = await Promise.all([
+      const [rows, today, shift, jaringan] = await Promise.all([
         Presensi.findAll({ where: { id_karyawan: k.id_karyawan, tanggal: { [Op.gte]: awal, [Op.lt]: akhir } }, order: [["tanggal", "DESC"]] }),
         Presensi.findOne({ where: { id_karyawan: k.id_karyawan, tanggal: hariIni } }),
         JadwalShift.findAll({ where: { id_karyawan: k.id_karyawan, tanggal: { [Op.between]: [hariIni, geserTanggal(hariIni, 6)] } } }),
+        statusJaringan(ipKlien(req)),
       ]);
       const peta = new Map(shift.map((j) => [j.tanggal, j]));
       const mendatang = Array.from({ length: 7 }, (_, i) => {
@@ -113,6 +118,7 @@ class PresensiController {
         libur_hari_ini: mendatang[0].libur,
         keterangan_hari_ini: mendatang[0].keterangan,
         jadwal_mendatang: mendatang,
+        jaringan, // { dibatasi, sesuai }: absen hanya dari jaringan kafe?
         hari_ini: today ? formatBaris(today) : null,
         riwayat: rows.map(formatBaris),
         total_denda: rows.reduce((s, r) => s + r.denda, 0),
