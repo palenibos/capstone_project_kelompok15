@@ -8,6 +8,7 @@ const CuisineController = require("../controllers/CuisineController/CuisineContr
 const StokController = require("../controllers/StokController/StokController");
 const PesananController = require("../controllers/PesananController/PesananController");
 const DashboardController = require("../controllers/DashboardController/DashboardController");
+const LaporanController = require("../controllers/LaporanController/LaporanController");
 const PosController = require("../controllers/PosController/PosController");
 const PoinController = require("../controllers/PoinController/PoinController");
 const RewardController = require("../controllers/RewardController/RewardController");
@@ -101,6 +102,9 @@ router.put("/reward/:id", authorize("admin"), RewardController.ubah);
 
 // Dashboard manajemen (admin)
 router.get("/dashboard", authorize("admin"), DashboardController.ringkasan);
+
+// Laporan hasil transaksi (admin)
+router.get("/laporan", authorize("admin"), LaporanController.lihat);
 
 router.use(errorHandler);
 
