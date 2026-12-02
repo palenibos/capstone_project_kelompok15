@@ -20,6 +20,7 @@ import Dashboard from "./pages/admin/Dashboard"
 import Pos from "./pages/kasir/Pos"
 import VoucherReward from "./pages/admin/VoucherReward"
 import RekapPresensi from "./pages/admin/RekapPresensi"
+import LaporanTransaksi from "./pages/admin/LaporanTransaksi"
 import Presensi from "./pages/internal/Presensi"
 import TransaksiKasir from "./pages/kasir/Transaksi"
 import LaporStok from "./pages/staff/LaporStok"
@@ -82,7 +83,7 @@ export default function App() {
           <Route path="stok" element={<StokBahan />} />
           <Route path="voucher" element={<VoucherReward />} />
           <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
-          <Route path="laporan" element={<SegeraHadir judul="Laporan Transaksi" tahap="Prompt 9" />} />
+          <Route path="laporan" element={<LaporanTransaksi />} />
           <Route path="presensi" element={<RekapPresensi />} />
         </Route>
 
