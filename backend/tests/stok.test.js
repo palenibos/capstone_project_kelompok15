@@ -157,5 +157,9 @@ describe("admin: stok bahan", () => {
     expect(ubah.body).toMatchObject({ stok_minimum: 1500, status: "menipis" });
     const dup = await request(app).post("/bahan-baku").set(auth(admin)).send({ nama_bahan: "Sirup Hazelnut", satuan: "ml" });
     expect([dup.status, dup.body.message]).toEqual([400, "Nama bahan sudah ada"]);
+    const ganti = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ nama_bahan: "susu segar" });
+    expect([ganti.status, ganti.body.message]).toEqual([400, "Nama bahan sudah ada"]);
+    const sama = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ nama_bahan: "Sirup hazelnut" });
+    expect([sama.status, sama.body.nama_bahan]).toEqual([200, "Sirup hazelnut"]);
   });
 });
