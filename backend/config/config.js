@@ -20,4 +20,6 @@ const dasar = {
 module.exports = {
   development: { ...dasar, database: DB_NAME },
   test: { ...dasar, database: `${DB_NAME}_test`, logging: false },
+  // NODE_ENV=production (mis. saat di-hosting): database sama seperti development, tanpa log query.
+  production: { ...dasar, database: DB_NAME, logging: false },
 };
