@@ -56,7 +56,7 @@ def test_run_data_kurang(monkeypatch):
     monkeypatch.setattr(basis, "muat", lambda eng, hari_ini: data_buatan(hari=20))
     res = klien.post("/run", json={"hari_ini": str(HARI_INI)})
     assert res.status_code == 422
-    assert res.json()["detail"] == "Data transaksi belum cukup untuk melatih model: butuh minimal 56 hari, baru ada 20 hari."
+    assert res.json()["detail"] == "Data transaksi belum cukup untuk melatih model: butuh minimal 70 hari, baru ada 20 hari."
 
 
 def test_run_database_mati(monkeypatch):

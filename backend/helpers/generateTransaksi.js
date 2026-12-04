@@ -43,14 +43,10 @@ function geserHari(tanggal, n) {
   return new Date(awalHariWib(tanggal) + WIB + n * 24 * JAM).toISOString().slice(0, 10);
 }
 
-function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalEvent = [], seed }) {
-  const rand = mulberry32(seed);
+// Memilih 1-4 menu acak (berbobot popularitas) dengan 1-2 porsi tiap menu.
+function pemilihItem(rand, menu) {
   const acak = (min, maks) => min + Math.floor(rand() * (maks - min + 1));
-  const pilih = (arr) => arr[Math.floor(rand() * arr.length)];
-  const adaPelanggan = pelangganIds.length > 0;
-  const hariEvent = new Set(tanggalEvent);
-
-  function pilihItem() {
+  return function pilihItem() {
     const tersisa = menu.map((m) => ({ m, w: BOBOT_MENU[m.name] ?? 1 }));
     const banyak = Math.min(acak(1, 4), tersisa.length);
     const hasil = [];
@@ -63,10 +59,15 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
       tersisa.splice(idx, 1);
     }
     return hasil.map((m) => ({ menu: m, jumlah: acak(1, 2) }));
-  }
+  };
+}
 
-  function buat(waktu, { sumber, status }) {
-    const items = pilihItem();
+// Membuat satu transaksi beserta detail dan pembayarannya. items: [{ menu: { id, price }, jumlah }].
+// Pelanggan, jenis pesanan, kasir, dan metode pembayaran diisi acak dari `rand`.
+function pembuatTransaksi({ rand, pelangganIds, kasirIds }) {
+  const pilih = (arr) => arr[Math.floor(rand() * arr.length)];
+  const adaPelanggan = pelangganIds.length > 0;
+  return function buat(waktu, { sumber, status }, items) {
     const idPelanggan =
       sumber === "website" ? pilih(pelangganIds) : adaPelanggan && rand() < 0.1 ? pilih(pelangganIds) : null;
     const jenis = rand() < 0.6 ? "dine_in" : "take_away";
@@ -121,7 +122,39 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
       detail,
       pembayaran,
     };
+  };
+}
+
+// Pesanan website yang menunggu pembayaran beberapa menit sebelum `acuan`, untuk contoh alur pesanan.
+function tambahPesananMenunggu(kumpulan, { acuan, buat, pilihItem }) {
+  for (const menit of [20, 12, 5]) {
+    const waktu = new Date(acuan.getTime() - menit * 60 * 1000);
+    kumpulan.push(buat(waktu, { sumber: "website", status: "menunggu_pembayaran" }, pilihItem()));
   }
+}
+
+// Mengurutkan transaksi menurut waktu lalu memberi id dan nomor transaksi.
+function susunTransaksi(kumpulan) {
+  kumpulan.sort((a, b) => a.baris.tanggal_waktu - b.baris.tanggal_waktu);
+  const transaksi = [];
+  const detail = [];
+  const pembayaran = [];
+  kumpulan.forEach((t, i) => {
+    const id = i + 1;
+    transaksi.push({ id_transaksi: id, no_transaksi: `TRX-${String(id).padStart(4, "0")}`, ...t.baris });
+    for (const d of t.detail) detail.push({ id_transaksi: id, ...d });
+    if (t.pembayaran) pembayaran.push({ id_transaksi: id, ...t.pembayaran });
+  });
+  return { transaksi, detail, pembayaran };
+}
+
+function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalEvent = [], seed }) {
+  const rand = mulberry32(seed);
+  const acak = (min, maks) => min + Math.floor(rand() * (maks - min + 1));
+  const adaPelanggan = pelangganIds.length > 0;
+  const hariEvent = new Set(tanggalEvent);
+  const pilihItem = pemilihItem(rand, menu);
+  const buat = pembuatTransaksi({ rand, pelangganIds, kasirIds });
 
   const hariIni = tanggalWib(acuan);
   const kumpulan = [];
@@ -148,32 +181,22 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
     for (let k = 0; k < jumlah; k++) {
       const waktu = new Date(Math.floor((buka + rand() * (batas - buka)) / 1000) * 1000);
       const sumber = adaPelanggan && rand() < 0.1 ? "website" : "kasir";
-      kumpulan.push(buat(waktu, { sumber, status: "selesai" }));
+      kumpulan.push(buat(waktu, { sumber, status: "selesai" }, pilihItem()));
     }
   }
 
-  if (adaPelanggan) {
-    for (const menit of [20, 12, 5]) {
-      const waktu = new Date(acuan.getTime() - menit * 60 * 1000);
-      kumpulan.push(buat(waktu, { sumber: "website", status: "menunggu_pembayaran" }));
-    }
-  }
+  if (adaPelanggan) tambahPesananMenunggu(kumpulan, { acuan, buat, pilihItem });
 
-  kumpulan.sort((a, b) => a.baris.tanggal_waktu - b.baris.tanggal_waktu);
-
-  const transaksi = [];
-  const detail = [];
-  const pembayaran = [];
-  kumpulan.forEach((t, i) => {
-    const id = i + 1;
-    transaksi.push({ id_transaksi: id, no_transaksi: `TRX-${String(id).padStart(4, "0")}`, ...t.baris });
-    for (const d of t.detail) detail.push({ id_transaksi: id, ...d });
-    if (t.pembayaran) pembayaran.push({ id_transaksi: id, ...t.pembayaran });
-  });
-
-  return { transaksi, detail, pembayaran };
+  return susunTransaksi(kumpulan);
 }
 
 module.exports = generateTransaksi;
 module.exports.mulberry32 = mulberry32;
 module.exports.TANGGAL_GAJIAN = TANGGAL_GAJIAN;
+module.exports.pembuatTransaksi = pembuatTransaksi;
+module.exports.pemilihItem = pemilihItem;
+module.exports.tambahPesananMenunggu = tambahPesananMenunggu;
+module.exports.susunTransaksi = susunTransaksi;
+module.exports.tanggalWib = tanggalWib;
+module.exports.awalHariWib = awalHariWib;
+module.exports.geserHari = geserHari;

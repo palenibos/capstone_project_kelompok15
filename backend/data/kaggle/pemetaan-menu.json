@@ -1,0 +1,15 @@
+{
+  "keterangan": "Pemetaan product_type dataset Coffee Shop Sales (Maven Roasters) ke menu Kosan Mantan Coffee. Produk yang tidak tercantum tidak diimpor.",
+  "menu": {
+    "Gourmet brewed coffee": "Kopi Susu Gula Aren",
+    "Barista Espresso": "Caffe Latte",
+    "Drip coffee": "Americano",
+    "Premium brewed coffee": "Americano",
+    "Organic brewed coffee": "Es Kopi Pandan",
+    "Brewed Green tea": "Matcha Latte",
+    "Hot chocolate": "Red Velvet Latte",
+    "Pastry": "Croissant Butter",
+    "Scone": "Croissant Butter",
+    "Biscotti": "Cookies Cokelat"
+  }
+}

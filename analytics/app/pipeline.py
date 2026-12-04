@@ -4,9 +4,12 @@ Fungsi di modul ini murni (tidak menyentuh database), sehingga mudah diuji denga
 
 1. Prediksi menu berpotensi laku (Regresi Linear): porsi harian tiap menu diprediksi dari lag
    mingguan, rata-rata bergerak, hari dalam minggu, harga, masa gajian, dan event, lalu
-   dijumlahkan untuk 7 hari ke depan.
-2. Forecasting penjualan (Random Forest): jumlah transaksi dan pendapatan harian 30 hari ke depan
-   dari fitur kalender (hari, akhir pekan, tanggal, masa gajian) dan penanda event.
+   dijumlahkan untuk 7 hari ke depan. Dievaluasi pada total 7 hari per menu.
+2. Forecasting penjualan (Random Forest): jumlah transaksi dan pendapatan harian 30 hari ke depan.
+   Model mempelajari rasio penjualan harian terhadap rata-rata 28 hari sebelumnya dari fitur
+   kalender (hari, akhir pekan, tanggal, masa gajian) dan penanda event, lalu rasio itu dikali
+   rata-rata 28 hari terakhir. Dengan begitu tren naik/turun ikut terbawa, hal yang tidak bisa
+   dilakukan Random Forest bila langsung menebak angka penjualan.
 3. Perkiraan kebutuhan bahan = perkiraan porsi per menu x resep.
 """
 from dataclasses import dataclass
@@ -20,8 +23,9 @@ from sklearn.linear_model import LinearRegression
 from .fitur import KOLOM_FORECAST, KOLOM_MENU, fitur_kalender, tabel_menu
 from .metrik import bagi_waktu, ringkas
 
-MIN_HARI = 56  # 8 minggu: 34 hari pertama habis untuk lag & rata-rata 28 hari, sisanya untuk latih/uji
+MIN_HARI = 70  # 10 minggu: 34 hari pertama habis untuk fitur menu, sisanya cukup untuk minimal 7 hari uji
 HARI_PREDIKSI_MENU = 7
+JENDELA_LEVEL = 28  # rata-rata penjualan 28 hari sebagai acuan rasio forecasting
 ALGORITMA_MENU = "Regresi Linear"
 ALGORITMA_FORECAST = "Random Forest"
 RIWAYAT_FITUR = 34  # hari ke belakang yang dibutuhkan fitur porsi menu (rata-rata 28 hari, digeser 7)
@@ -68,19 +72,38 @@ def _model_forecast() -> RandomForestRegressor:
     return RandomForestRegressor(n_estimators=300, min_samples_leaf=2, random_state=42, n_jobs=1)
 
 
+class _RasioLevel:
+    """Random Forest yang menebak rasio penjualan hari itu terhadap rata-rata 28 hari sebelumnya."""
+
+    def __init__(self, X: pd.DataFrame, y: np.ndarray):
+        level = pd.Series(y).shift(1).rolling(JENDELA_LEVEL).mean().to_numpy()
+        pakai = np.nan_to_num(level) > 0
+        if not pakai.any():
+            raise DataKurang(f"Data transaksi belum cukup untuk melatih model: tidak ada penjualan dalam {JENDELA_LEVEL} hari pertama.")
+        self.model = _model_forecast().fit(X[pakai], y[pakai] / level[pakai])
+        self.level_akhir = y[-JENDELA_LEVEL:].mean()  # acuan untuk hari-hari setelah data
+
+    def prediksi(self, X: pd.DataFrame) -> np.ndarray:
+        return np.clip(self.model.predict(X) * self.level_akhir, 0, None)
+
+
 def forecasting(harian: pd.DataFrame, tanggal_event, tanggal_depan: pd.DatetimeIndex):
-    """harian: indeks tanggal lengkap, kolom transaksi & pendapatan. Hasil: (prediksi per target, evaluasi)."""
+    """harian: indeks tanggal lengkap, kolom transaksi & pendapatan. Hasil: (prediksi per target, evaluasi).
+
+    Evaluasi meniru pemakaian nyata: model dilatih pada 80% hari awal, lalu seluruh 20% hari uji
+    ditebak sekaligus dari rata-rata 28 hari terakhir data latih (tanpa melihat data uji).
+    """
     X = fitur_kalender(harian.index, tanggal_event)[KOLOM_FORECAST]
     latih, uji = bagi_waktu(range(len(harian)))
     X_depan = fitur_kalender(tanggal_depan, tanggal_event)[KOLOM_FORECAST]
     prediksi, evaluasi = {}, []
     for target in ["transaksi", "pendapatan"]:
         y = harian[target].to_numpy(dtype=float)
-        uji_prediksi = _model_forecast().fit(X.iloc[latih], y[latih]).predict(X.iloc[uji])
+        uji_prediksi = _RasioLevel(X.iloc[latih], y[latih]).prediksi(X.iloc[uji])
         evaluasi.append(
             {"model": f"forecast_{target}", "algoritma": ALGORITMA_FORECAST, **ringkas(y[uji], uji_prediksi), "jumlah_latih": len(latih), "jumlah_uji": len(uji)}
         )
-        prediksi[target] = np.clip(_model_forecast().fit(X, y).predict(X_depan), 0, None)
+        prediksi[target] = _RasioLevel(X, y).prediksi(X_depan)
     return prediksi, evaluasi
 
 
@@ -103,8 +126,18 @@ def prediksi_menu(data: Data, tanggal: pd.DatetimeIndex, tanggal_event, sampai: 
     tabel = tabel_menu(porsi, harga, tanggal_event).dropna(subset=KOLOM_MENU)
     latih_t, uji_t = bagi_waktu(sorted(tabel["tanggal"].unique()))
     latih, uji = tabel[tabel["tanggal"].isin(latih_t)], tabel[tabel["tanggal"].isin(uji_t)]
-    uji_prediksi = np.clip(LinearRegression().fit(latih[KOLOM_MENU], latih["porsi"]).predict(uji[KOLOM_MENU]), 0, None)
-    evaluasi = {"model": "prediksi_menu", "algoritma": ALGORITMA_MENU, **ringkas(uji["porsi"], uji_prediksi), "jumlah_latih": len(latih_t), "jumlah_uji": len(uji_t)}
+    uji = uji.assign(prediksi=np.clip(LinearRegression().fit(latih[KOLOM_MENU], latih["porsi"]).predict(uji[KOLOM_MENU]), 0, None))
+    # Yang ditampilkan adalah porsi 7 hari ke depan, jadi galat diukur pada total 7 hari per menu.
+    blok = {t: i // HARI_PREDIKSI_MENU for i, t in enumerate(uji_t)}
+    lengkap = len(uji_t) // HARI_PREDIKSI_MENU
+    total = uji.assign(blok=uji["tanggal"].map(blok)).query("blok < @lengkap").groupby(["blok", "id_menu"])[["porsi", "prediksi"]].sum()
+    evaluasi = {
+        "model": "prediksi_menu",
+        "algoritma": ALGORITMA_MENU,
+        **ringkas(total["porsi"], total["prediksi"]),
+        "jumlah_latih": len(latih_t),
+        "jumlah_uji": lengkap * HARI_PREDIKSI_MENU,
+    }
 
     model = LinearRegression().fit(tabel[KOLOM_MENU], tabel["porsi"])
     hasil = []

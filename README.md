@@ -45,6 +45,8 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
    npm --prefix backend run db:reset
    ```
 
+   Riwayat transaksi contoh diambil dari dataset publik Coffee Shop Sales (181 hari, berakhir di hari perintah ini dijalankan) karena data asli kafe tidak boleh disebarluaskan. Penjelasannya ada di [`backend/data/kaggle/README.md`](backend/data/kaggle/README.md). Jalankan ulang `db:reset` sebelum demo bila sudah lewat beberapa hari.
+
 4. Jalankan backend dan frontend di dua terminal:
 
    ```bash
@@ -82,3 +84,4 @@ Tes service analitik dijalankan dari folder `analytics` (lihat [`analytics/READM
 | `ANALYTICS_URL` | `backend/.env` | Alamat service analitik (default `http://localhost:8000`) |
 | `ANALYTICS_CRON` | `backend/.env` | Jadwal pembaruan model otomatis dalam WIB (default `30 23 * * *`, isi `off` untuk mematikan) |
 | `ANALYTICS_TIMEOUT_MS` | `backend/.env` | Batas waktu menunggu service analitik (default 120000) |
+| `SUMBER_TRANSAKSI` | `backend/.env` | Sumber riwayat transaksi saat `db:setup`/`db:reset`: `kaggle` (default) atau `dummy` (data buatan, jumlah harinya diatur `SEED_DAYS`) |

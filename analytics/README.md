@@ -38,7 +38,7 @@ Service berjalan di http://localhost:8000 dan dokumentasi interaktifnya ada di h
 | `GET` | `/metrics` | MAE, RMSE, dan MAPE dari run terakhir (untuk Bab Pengujian) |
 | `GET` | `/health` | Cek service hidup |
 
-Kode status `/run`: 200 berhasil; 409 bila pembaruan lain masih berjalan; 422 bila data kurang dari 56 hari; 503 bila database tidak bisa dihubungi.
+Kode status `/run`: 200 berhasil; 409 bila pembaruan lain masih berjalan; 422 bila data kurang dari 70 hari; 503 bila database tidak bisa dihubungi.
 
 Backend memanggil `POST /run` dengan dua cara:
 
@@ -55,6 +55,8 @@ Pengaturannya di `backend/.env`:
 
 Data yang dipakai hanya transaksi yang sudah dibayar (status diproses, siap diambil, selesai), dikelompokkan per tanggal WIB. Definisi ini sama dengan dashboard dan laporan. Hari ini tidak ikut dipakai karena belum selesai; data dipakai sampai kemarin.
 
+Data transaksi asli kafe tidak boleh disebarluaskan, jadi database contoh diisi dari dataset publik **Coffee Shop Sales** (Maven Roasters, juga tersedia di Kaggle): 181 hari transaksi satu cabang, dipetakan ke menu Kosan Mantan. Cara impornya dijelaskan di [`backend/data/kaggle/README.md`](../backend/data/kaggle/README.md). Service ini tidak membedakan sumbernya; ia membaca tabel transaksi apa pun isinya.
+
 ### Prediksi menu (Regresi Linear)
 
 Target: porsi terjual per menu per hari.
@@ -69,9 +71,13 @@ Target: porsi terjual per menu per hari.
 
 Semua fitur porsi memakai data minimal 7 hari sebelum tanggal target. Prediksi dibuat hari demi hari untuk besok sampai 7 hari ke depan, lalu dijumlahkan per menu.
 
+Karena yang ditampilkan adalah porsi 7 hari ke depan, galatnya diukur pada **total porsi 7 hari per menu**: hari uji dibagi per 7 hari, lalu total prediksi tiap menu dibandingkan dengan total aslinya.
+
 ### Forecasting penjualan (Random Forest)
 
 Dua model `RandomForestRegressor` (300 pohon), satu untuk jumlah transaksi dan satu untuk pendapatan harian.
+
+Random Forest hanya bisa menebak nilai di dalam rentang data latih, sehingga tidak bisa mengikuti penjualan yang terus naik. Karena itu model tidak menebak angka penjualan secara langsung, melainkan **rasio** penjualan hari itu terhadap rata-rata 28 hari sebelumnya. Hasil perkiraan = rasio × rata-rata 28 hari terakhir data. Pada data Coffee Shop Sales yang naik dari ±110 ke ±231 transaksi per hari, cara ini menurunkan MAPE dari ±39% (menebak angka langsung) menjadi ±8%.
 
 | Fitur | Keterangan |
 |---|---|
@@ -87,17 +93,33 @@ Porsi per menu per hari = perkiraan transaksi hari itu × (prediksi porsi 7 hari
 
 Data dibagi berdasarkan waktu: 80% hari awal untuk melatih, 20% hari terakhir untuk menguji (data tidak diacak). Model dilatih pada data latih, diukur dengan MAE, RMSE, dan MAPE pada data uji, lalu dilatih ulang dengan seluruh data untuk membuat prediksi ke depan. Hari dengan nilai aktual 0 dilewati saat menghitung MAPE.
 
+Pengujian forecasting meniru pemakaian sebenarnya: seluruh hari uji ditebak sekaligus dari rata-rata 28 hari terakhir data latih, tanpa melihat data uji.
+
+### Hasil pada data Coffee Shop Sales
+
+Data 180 hari (hari ke-181 adalah hari ini dan tidak dipakai). Sebagai pembanding dipakai metode paling sederhana: menebak setiap hari sama dengan rata-rata 28 hari terakhir data latih.
+
+| Model | Data uji | MAE | RMSE | MAPE | MAPE pembanding |
+|---|---|---|---|---|---|
+| Prediksi menu (Regresi Linear) | 28 hari, total 7 hari per menu | 31,17 porsi | 43,19 porsi | 10,40% | 12,59% |
+| Forecasting transaksi (Random Forest) | 36 hari | 18,46 transaksi | 22,31 transaksi | 8,48% | 14,33% |
+| Forecasting pendapatan (Random Forest) | 36 hari | Rp741.415 | Rp909.574 | 8,13% | 14,28% |
+
+Angka di atas dari `db:reset` tanggal 5 Desember 2026. Karena tanggal data digeser mengikuti hari reset, fitur kalender ikut bergeser dan MAPE forecasting bisa sedikit berbeda (±7–11% pada percobaan beberapa tanggal). Angka pembanding tidak berubah. Ambil angka terbaru dari `GET /metrics` atau kartu Evaluasi Model di dashboard.
+
 ## Pengujian
 
 ```bash
 .venv\Scripts\python -m pytest
 ```
 
-Tes memakai data buatan dengan pola yang diketahui (akhir pekan, gajian, event). Tes `tests/test_database.py` menyimpan dan membaca dari database tes backend (`<DB_NAME>_test`). Jalankan `npm test` di folder utama lebih dulu agar database itu ada; bila belum ada, tes ini dilewati.
+Tes memakai data buatan dengan pola yang diketahui (akhir pekan, gajian, event, tren naik). Tes `tests/test_database.py` menyimpan dan membaca dari database tes backend (`<DB_NAME>_test`). Jalankan `npm test` di folder utama lebih dulu agar database itu ada; bila belum ada, tes ini dilewati.
 
 ## Batasan
 
-- **Data masih data dummy.** Belum ada data transaksi asli, jadi model dilatih dengan data contoh dari seeder backend (`backend/helpers/generateTransaksi.js`), yaitu 90 hari terakhir. Data contoh sengaja dibuat dengan pola akhir pekan (×1,25), hari event (×1,4), dan masa gajian (×1,15). Karena polanya dibuat sendiri, nilai MAE/RMSE/MAPE pada data dummy belum menggambarkan kinerja model pada data asli kafe. Setelah data asli terkumpul minimal 8 minggu, jalankan ulang model untuk evaluasi yang sebenarnya.
-- **Minimal 56 hari data.** 34 hari pertama habis untuk fitur lag dan rata-rata 28 hari; sisanya dibagi 80/20.
-- **Random Forest tidak bisa memperkirakan tren** naik atau turun di luar rentang data latih. Fitur yang dipakai hanya kalender dan event, tanpa tren jangka panjang.
+- **Data uji bukan data asli kafe.** Model diuji dengan dataset publik Coffee Shop Sales (kedai kopi fiktif di New York, Januari–Juni 2023). Produknya dipetakan ke 8 menu Kosan Mantan, harganya diganti harga menu Kosan Mantan, dan tanggalnya digeser. Hasil evaluasi menunjukkan kemampuan model pada pola penjualan kedai kopi, belum pada data Kosan Mantan sendiri. Setelah aplikasi dipakai dan transaksi asli terkumpul minimal 10 minggu, tombol Perbarui akan melatih dan menguji ulang model dengan data itu.
+- **Dataset tidak memuat event, gajian, atau metode pembayaran.** Hari event contoh di seeder tidak punya pengaruh nyata di data ini, jadi model belajar bahwa pengaruh event kecil. Kasir, pelanggan, jenis pesanan, dan metode pembayaran diisi acak.
+- **Data contoh berhenti di hari `db:reset`.** Bila beberapa hari berlalu tanpa transaksi baru, hari-hari kosong itu ikut dilatih dan perkiraan turun. Jalankan `npm --prefix backend run db:reset` lagi sebelum demo.
+- **Minimal 70 hari data.** 34 hari pertama habis untuk fitur lag dan rata-rata 28 hari; sisanya dibagi 80/20 dengan minimal 7 hari uji.
+- **Tren diperkirakan tetap.** Forecasting membawa kecepatan naik/turun yang terlihat di data latih (lewat rasio terhadap rata-rata 28 hari), tetapi tidak bisa menebak titik balik, misalnya penjualan yang tiba-tiba berhenti naik.
 - **Event baru berpengaruh setelah ada contohnya.** Pengaruh event dipelajari dari event yang sudah lewat; jenis event belum dibedakan.

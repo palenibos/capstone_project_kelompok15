@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -60,10 +61,26 @@ def test_evaluasi_mae_rmse_mape_80_20(hasil):
     assert list(e) == ["prediksi_menu", "forecast_transaksi", "forecast_pendapatan"]
     assert e["prediksi_menu"]["algoritma"] == "Regresi Linear" and e["forecast_transaksi"]["algoritma"] == "Random Forest"
     assert (e["forecast_transaksi"]["jumlah_latih"], e["forecast_transaksi"]["jumlah_uji"]) == (96, 24)
-    assert (e["prediksi_menu"]["jumlah_latih"], e["prediksi_menu"]["jumlah_uji"]) == (69, 17)  # 120 - 34 hari awal = 86
+    # 120 - 34 hari awal = 86 hari: 69 latih, 17 uji -> 2 blok penuh 7 hari dinilai
+    assert (e["prediksi_menu"]["jumlah_latih"], e["prediksi_menu"]["jumlah_uji"]) == (69, 14)
     for x in e.values():
         assert x["mae"] > 0 and x["rmse"] >= x["mae"] and x["mape"] is not None
     assert e["forecast_transaksi"]["mape"] < 15
+
+
+def test_forecasting_mengikuti_tren_naik():
+    """Penjualan naik dari ~100 ke ~200 per hari: perkiraan harus melanjutkan level terakhir, bukan rata-rata seluruh data."""
+    data = data_buatan(event=[])
+    naik = np.linspace(1.0, 2.0, len(data.harian))
+    data.harian = data.harian.assign(transaksi=(data.harian["transaksi"] * naik).round(), pendapatan=(data.harian["pendapatan"] * naik).round())
+    h = jalankan(data, HARI_INI)
+    akhir_28 = data.harian["transaksi"].iloc[-28:].mean()
+    rata_semua = data.harian["transaksi"].mean()
+    assert akhir_28 > 1.2 * rata_semua  # prasyarat: data memang naik
+    assert h.forecasting["perkiraan_transaksi"].mean() > 0.95 * akhir_28
+    e = {x["model"]: x for x in h.evaluasi}
+    # Random Forest yang langsung menebak angka penjualan mendapat MAPE ±28% di data ini.
+    assert e["forecast_transaksi"]["mape"] < 20 and e["forecast_pendapatan"]["mape"] < 20
 
 
 def test_hasil_sama_tiap_dijalankan():
