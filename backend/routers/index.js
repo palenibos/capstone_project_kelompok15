@@ -9,6 +9,8 @@ const StokController = require("../controllers/StokController/StokController");
 const PesananController = require("../controllers/PesananController/PesananController");
 const DashboardController = require("../controllers/DashboardController/DashboardController");
 const LaporanController = require("../controllers/LaporanController/LaporanController");
+const EventController = require("../controllers/EventController/EventController");
+const AnalitikController = require("../controllers/AnalitikController/AnalitikController");
 const PosController = require("../controllers/PosController/PosController");
 const PoinController = require("../controllers/PoinController/PoinController");
 const RewardController = require("../controllers/RewardController/RewardController");
@@ -102,6 +104,15 @@ router.put("/reward/:id", authorize("admin"), RewardController.ubah);
 
 // Dashboard manajemen (admin)
 router.get("/dashboard", authorize("admin"), DashboardController.ringkasan);
+
+// Analitik prediktif: latih ulang model di service Python (admin)
+router.post("/analitik/perbarui", authorize("admin"), AnalitikController.perbarui);
+
+// Penanda event (admin)
+router.get("/event", authorize("admin"), EventController.daftar);
+router.post("/event", authorize("admin"), EventController.tambah);
+router.put("/event/:id", authorize("admin"), EventController.ubah);
+router.delete("/event/:id", authorize("admin"), EventController.hapus);
 
 // Laporan hasil transaksi (admin)
 router.get("/laporan", authorize("admin"), LaporanController.lihat);

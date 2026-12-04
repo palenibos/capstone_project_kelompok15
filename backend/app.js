@@ -20,6 +20,7 @@ if (require.main === module) {
   app.listen(port, () => {
     console.log(`Server berjalan di port ${port}`);
   });
+  require("./jobs/analitikMalam").jadwalkanAnalitik();
 }
 
 module.exports = app;

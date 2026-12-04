@@ -34,12 +34,13 @@ beforeAll(async () => {
   kasir = await tokenUntuk("andi@kosanmantan.id");
   [{ id: A }, { id: B }] = await q(`SELECT id FROM "Cuisines" ORDER BY id LIMIT 2`);
   const menu = { A, B };
-  for (const [no, jam, status, metode, subtotal, voucher, pbjt, total, item] of DATA) {
+  for (const [i, [no, jam, status, metode, subtotal, voucher, pbjt, total, item]] of DATA.entries()) {
+    // id eksplisit (negatif) agar tidak memakai nomor sequence (tes seed memeriksa sequence)
     const [{ id_transaksi: id }] = await q(
-      `INSERT INTO transaksi (no_transaksi, tanggal_waktu, sumber_pesanan, jenis_pesanan, status_pesanan, subtotal, potongan_voucher, pajak_pbjt, total, "createdAt", "updatedAt")
-       VALUES (:no, (:jam)::timestamp AT TIME ZONE 'Asia/Jakarta', 'kasir', 'dine_in', :status, :subtotal, :voucher, :pbjt, :total, now(), now())
+      `INSERT INTO transaksi (id_transaksi, no_transaksi, tanggal_waktu, sumber_pesanan, jenis_pesanan, status_pesanan, subtotal, potongan_voucher, pajak_pbjt, total, "createdAt", "updatedAt")
+       VALUES (:idt, :no, (:jam)::timestamp AT TIME ZONE 'Asia/Jakarta', 'kasir', 'dine_in', :status, :subtotal, :voucher, :pbjt, :total, now(), now())
        RETURNING id_transaksi`,
-      { no: `TST-LAP-${no}`, jam, status, subtotal, voucher, pbjt, total }
+      { idt: -100 - i, no: `TST-LAP-${no}`, jam, status, subtotal, voucher, pbjt, total }
     );
     for (const [m, jumlah, harga] of item) {
       await q(

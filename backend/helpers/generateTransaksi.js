@@ -6,6 +6,9 @@ const WIB = 7 * JAM; // UTC+7, tanpa DST
 const JAM_BUKA = 8;
 const JAM_TUTUP = 22;
 
+// Masa gajian: tanggal 25-27 (gaji swasta) dan 1-3 (gaji PNS). Penjualan lebih ramai di hari-hari ini.
+const TANGGAL_GAJIAN = new Set([25, 26, 27, 1, 2, 3]);
+
 const BOBOT_MENU = {
   "Kopi Susu Gula Aren": 5,
   "Es Kopi Pandan": 3,
@@ -132,6 +135,7 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
     let jumlah = acak(100, 150);
     if (hariMinggu === 0 || hariMinggu === 6) jumlah *= 1.25;
     if (hariEvent.has(tanggal)) jumlah *= 1.4;
+    if (TANGGAL_GAJIAN.has(Number(tanggal.slice(8, 10)))) jumlah *= 1.15;
 
     let batas = tutup;
     if (i === 0) {
@@ -172,3 +176,4 @@ function generateTransaksi({ hari, acuan, menu, pelangganIds, kasirIds, tanggalE
 
 module.exports = generateTransaksi;
 module.exports.mulberry32 = mulberry32;
+module.exports.TANGGAL_GAJIAN = TANGGAL_GAJIAN;
