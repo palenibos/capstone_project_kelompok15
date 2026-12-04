@@ -120,7 +120,8 @@ class DashboardController {
           items: evaluasi.map(({ dibuat_pada, ...e }) => e),
         },
         kebutuhan_bahan: kebutuhan.map((b) => {
-          const butuh = Number(b.kebutuhan);
+          // Dibulatkan ke atas: tidak ada 0,4 pcs, dan pembulatan ke atas aman untuk keputusan restok.
+          const butuh = Math.ceil(Number(b.kebutuhan) - 1e-9);
           const stok = Number(b.stok_saat_ini);
           return { id_bahan: b.id_bahan, nama_bahan: b.nama_bahan, satuan: b.satuan, kebutuhan: butuh, stok_saat_ini: stok, status: stok < butuh ? "restok" : "cukup" };
         }),
