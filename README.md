@@ -6,6 +6,7 @@ Aplikasi pemesanan menu restoran. Satu repo berisi dua aplikasi:
 |---|---|---|---|
 | `backend/` | REST API (menu, kategori, login) | Node.js, Express, Sequelize, PostgreSQL | 3000 |
 | `frontend/` | Tampilan pelanggan | React, Vite, Tailwind | 5173 |
+| `analytics/` | Prediksi menu, forecasting penjualan, evaluasi model | Python, FastAPI, pandas, scikit-learn | 8000 |
 
 Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`) tetap tersimpan di repo ini.
 
@@ -13,6 +14,7 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
 
 - Node.js 20 atau lebih baru
 - PostgreSQL yang sedang berjalan
+- Python 3.10 atau lebih baru (untuk service analitik)
 
 ## Cara menjalankan
 
@@ -53,7 +55,9 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
    npm run dev:frontend
    ```
 
-5. Buka http://localhost:5173
+5. (Opsional) Jalankan service analitik di terminal ketiga agar tombol "Perbarui" di dashboard dan pembaruan otomatis tiap malam berfungsi. Langkah pemasangannya ada di [`analytics/README.md`](analytics/README.md).
+
+6. Buka http://localhost:5173
 
 Akun awal ada di `backend/data/users.json`.
 
@@ -65,6 +69,8 @@ npm test
 
 Tes backend memakai database terpisah (`<DB_NAME>_test`) yang dibuat ulang setiap kali tes dijalankan, jadi data development tidak tersentuh.
 
+Tes service analitik dijalankan dari folder `analytics` (lihat [`analytics/README.md`](analytics/README.md#pengujian)).
+
 ## Konfigurasi
 
 | Variabel | File | Fungsi |
@@ -73,3 +79,6 @@ Tes backend memakai database terpisah (`<DB_NAME>_test`) yang dibuat ulang setia
 | `JWT_SECRET` | `backend/.env` | Kunci untuk menandatangani token login |
 | `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | `backend/.env` | Koneksi PostgreSQL (default nama database `kosan_mantan_db`) |
 | `VITE_API_URL` | `frontend/.env` | Alamat backend yang dipanggil frontend |
+| `ANALYTICS_URL` | `backend/.env` | Alamat service analitik (default `http://localhost:8000`) |
+| `ANALYTICS_CRON` | `backend/.env` | Jadwal pembaruan model otomatis dalam WIB (default `30 23 * * *`, isi `off` untuk mematikan) |
+| `ANALYTICS_TIMEOUT_MS` | `backend/.env` | Batas waktu menunggu service analitik (default 120000) |
