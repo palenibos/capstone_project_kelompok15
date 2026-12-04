@@ -39,11 +39,17 @@ class StokController {
     try {
       const items = (req.body ?? {}).items;
       if (!Array.isArray(items) || items.length === 0) throw { name: "BadRequest", message: "Isi sisa stok minimal satu bahan" };
-      const bersih = items.map((it) => ({
-        id_bahan: Number(it?.id_bahan),
-        sisa: cekAngka(it?.sisa_stok, { pesanAngka: "Sisa stok harus berupa angka", pesanNegatif: "Sisa stok tidak boleh negatif" }),
-        catatan: typeof it?.catatan === "string" && it.catatan.trim() ? it.catatan.trim() : null,
-      }));
+      const bersih = items.map((it) => {
+        const id_bahan = Number(it?.id_bahan);
+        if (!Number.isInteger(id_bahan) || id_bahan < 1) throw { name: "BadRequest", message: "Bahan tidak ditemukan" };
+        return {
+          id_bahan,
+          sisa: cekAngka(it?.sisa_stok, { pesanAngka: "Sisa stok harus berupa angka", pesanNegatif: "Sisa stok tidak boleh negatif" }),
+          catatan: typeof it?.catatan === "string" && it.catatan.trim() ? it.catatan.trim() : null,
+        };
+      });
+      // Kunci baris bahan berurutan id seperti saat pembayaran, agar tidak saling menunggu (deadlock).
+      bersih.sort((a, b) => a.id_bahan - b.id_bahan);
 
       await sequelize.transaction(async (transaction) => {
         for (const it of bersih) {
@@ -177,10 +183,12 @@ class StokController {
 
       const bahan = await sequelize.transaction(async (transaction) => {
         const b = await cariBahan(req.params.id, transaction);
+        // Pakai selisih: ubahStok membaca stok setelah mengunci baris, jadi penjualan yang
+        // selesai lebih dulu tidak tertimpa.
         const hasil = await ubahStok(
           {
             id_bahan: b.id_bahan,
-            stokBaru: Number(b.stok_saat_ini) + jumlah,
+            selisih: jumlah,
             jenis: "masuk",
             keterangan: (typeof body.keterangan === "string" && body.keterangan.trim()) || "Bahan masuk",
             id_pengguna: req.user.id,
