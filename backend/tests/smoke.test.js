@@ -22,6 +22,13 @@ describe("semua galat dibalas JSON berbahasa Indonesia", () => {
     expect(res.body).toEqual({ message: "Format JSON tidak valid" });
   });
 
+  test("tanpa TRUST_PROXY, IP dari header X-Forwarded-For diabaikan (tidak bisa memalsukan IP WiFi kafe)", async () => {
+    const token = await tokenUntuk("admin@kosanmantan.id");
+    const res = await request(app).get("/pengaturan/absen").set(auth(token)).set("X-Forwarded-For", "203.0.113.5");
+    expect(res.status).toBe(200);
+    expect(res.body.ip_kamu).not.toBe("203.0.113.5");
+  });
+
   test("alamat yang tidak ada → 404 JSON", async () => {
     const token = await tokenUntuk("admin@kosanmantan.id");
     const res = await request(app).get("/tidak-ada").set(auth(token));

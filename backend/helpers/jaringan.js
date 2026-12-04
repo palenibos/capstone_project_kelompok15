@@ -77,4 +77,15 @@ function saranJaringan(ip) {
 
 const ipKlien = (req) => normalisasiIp(req.ip);
 
-module.exports = { normalisasiIp, cekAlamat, dalamJaringan, saranJaringan, ipKlien };
+// Nilai TRUST_PROXY untuk app.set("trust proxy"). Kosong/0/false = mati: header X-Forwarded-For
+// diabaikan sehingga IP tidak bisa dipalsukan. "true" dibaca sebagai 1 proxy, bukan "percaya semua",
+// karena "percaya semua" memakai IP paling kiri yang dikirim perangkat sendiri.
+function nilaiTrustProxy(teks) {
+  const t = String(teks ?? "").trim().toLowerCase();
+  if (["", "0", "false", "no", "off"].includes(t)) return false;
+  if (["true", "yes", "on"].includes(t)) return 1;
+  if (/^\d+$/.test(t)) return Number(t);
+  return String(teks).trim(); // daftar IP/subnet proxy, mis. "loopback" atau "10.0.0.1"
+}
+
+module.exports = { normalisasiIp, cekAlamat, dalamJaringan, saranJaringan, ipKlien, nilaiTrustProxy };
