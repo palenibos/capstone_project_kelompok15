@@ -33,8 +33,8 @@ export default function Homepage() {
   const tambah = (m) => {
     const menu = { ...m, Category: { name: m.kategori } };
     if (punyaOpsi(menu)) return setPilih(menu);
-    tambahKeKeranjang(menu, 1);
-    toast.success(`${m.name} masuk keranjang`);
+    if (tambahKeKeranjang(menu, 1)) toast.success(`${m.name} masuk keranjang`);
+    else toast.error(`Stok ${m.name} tidak cukup untuk ditambah lagi`);
   };
 
   const unggulan = terlaris[0];

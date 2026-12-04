@@ -20,7 +20,10 @@ instance.interceptors.response.use(
     const dariLogin = error.config?.url?.includes("/login");
     if (status === 401 && ambilToken() && !dariLogin) {
       hapusSesi();
-      window.location.assign("/login?sesi=berakhir");
+      // Setelah login ulang, kembali ke halaman yang sedang dibuka.
+      const tujuan = window.location.pathname + window.location.search;
+      const next = tujuan.startsWith("/login") ? "" : `&next=${encodeURIComponent(tujuan)}`;
+      window.location.assign(`/login?sesi=berakhir${next}`);
     }
     return Promise.reject(error);
   }

@@ -94,7 +94,8 @@ export default function Pos() {
   const tambah = (m) => {
     if (!m.isAvailable) return;
     const ada = pesanan.find((i) => i.id_menu === m.id);
-    if ((ada?.jumlah || 0) >= maksMenu(m.id)) return toast.error(`${m.name} hanya tersisa ${m.sisa_porsi} porsi`);
+    const maks = maksMenu(m.id);
+    if ((ada?.jumlah || 0) >= maks) return toast.error(maks < 20 ? `${m.name} hanya tersisa ${maks} porsi` : "Maksimal 20 porsi per menu");
     setPesanan((p) =>
       ada
         ? p.map((i) => (i.id_menu === m.id ? { ...i, jumlah: i.jumlah + 1 } : i))

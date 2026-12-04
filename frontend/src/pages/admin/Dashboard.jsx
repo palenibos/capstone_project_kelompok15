@@ -87,13 +87,22 @@ export default function Dashboard() {
   const [periode, setPeriode] = useState(7);
   const [versi, setVersi] = useState(0); // naik setelah model diperbarui agar data dimuat ulang
   const [memperbarui, setMemperbarui] = useState(false);
+  const [gagal, setGagal] = useState("");
 
   useEffect(() => {
     let aktif = true;
     api
       .get("/dashboard", { params: { tanggal } })
-      .then(({ data: d }) => aktif && setData(d))
-      .catch((e) => aktif && toast.error(pesanError(e, "Gagal memuat dashboard")));
+      .then(({ data: d }) => {
+        if (!aktif) return;
+        setData(d);
+        setGagal("");
+      })
+      .catch((e) => {
+        if (!aktif) return;
+        setGagal(pesanError(e, "Gagal memuat dashboard"));
+        toast.error(pesanError(e, "Gagal memuat dashboard"));
+      });
     return () => {
       aktif = false;
     };
@@ -113,6 +122,22 @@ export default function Dashboard() {
     }
   };
 
+  if (!data && gagal)
+    return (
+      <div className="space-y-3 py-16 text-center">
+        <p className="text-sm text-kmc-danger">{gagal}</p>
+        <Button
+          variant="outline"
+          icon={RefreshCw}
+          onClick={() => {
+            setGagal("");
+            setVersi((v) => v + 1);
+          }}
+        >
+          Coba lagi
+        </Button>
+      </div>
+    );
   if (!data) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat dashboard…</p>;
 
   const r = data.ringkasan;

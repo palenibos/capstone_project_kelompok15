@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, Gift, Info } from "lucide-react";
 import { ambilUser } from "../utils/auth";
-import api from "../utils/axios";
+import api, { pesanError } from "../utils/axios";
 import { formatRupiah, formatWaktu } from "../utils/format";
 
 export default function PoinPage() {
@@ -11,6 +11,7 @@ export default function PoinPage() {
   const [riwayat, setRiwayat] = useState([]);
   const [halaman, setHalaman] = useState(1);
   const [memuat, setMemuat] = useState(false);
+  const [gagal, setGagal] = useState("");
 
   useEffect(() => {
     if (user?.role !== "customer") return;
@@ -19,7 +20,7 @@ export default function PoinPage() {
       if (!aktif) return;
       setData(d);
       setRiwayat(d.riwayat);
-    }).catch(() => {});
+    }).catch((e) => aktif && setGagal(pesanError(e, "Data poin belum dapat dimuat. Coba muat ulang halaman.")));
     return () => {
       aktif = false;
     };
@@ -31,6 +32,9 @@ export default function PoinPage() {
       const { data: d } = await api.get("/poin/saya", { params: { halaman: halaman + 1 } });
       setRiwayat((r) => [...r, ...d.riwayat]);
       setHalaman(d.halaman);
+      setGagal("");
+    } catch (e) {
+      setGagal(pesanError(e, "Riwayat berikutnya gagal dimuat"));
     } finally {
       setMemuat(false);
     }
@@ -52,6 +56,11 @@ export default function PoinPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-bold">Poin Loyalty</h1>
+      {gagal && (
+        <p role="alert" className="rounded-xl border border-kmc-danger/40 bg-kmc-danger/10 px-3 py-2 text-sm text-kmc-danger">
+          {gagal}
+        </p>
+      )}
       <section className="rounded-3xl bg-gradient-to-br from-kmc-acc to-kmc-acc2 p-5 text-kmc-on">
         <p className="text-sm font-semibold opacity-80">Saldo poin</p>
         <p className="text-4xl font-extrabold">{data ? data.saldo.toLocaleString("id-ID") : "…"}</p>

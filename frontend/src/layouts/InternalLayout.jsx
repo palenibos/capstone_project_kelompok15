@@ -7,7 +7,7 @@ import { ambilUser, perbaruiUser, hapusSesi, berandaUntuk, LABEL_ROLE } from "..
 import { MENU_INTERNAL } from "./menuInternal";
 
 const formatTanggal = () =>
-  new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
 
 export default function InternalLayout() {
   const navigate = useNavigate();
