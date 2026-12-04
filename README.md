@@ -90,6 +90,7 @@ Tes service analitik dijalankan dari folder `analytics` (lihat [`analytics/READM
 | `JWT_SECRET` | `backend/.env` | Kunci untuk menandatangani token login |
 | `JWT_EXPIRES_IN` | `backend/.env` | Masa berlaku token login (default `1d`; contoh lain `12h`, `7d`) |
 | `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | `backend/.env` | Koneksi PostgreSQL (default nama database `kosan_mantan_db`) |
+| `TRUST_PROXY` | `backend/.env` | Kosongkan bila backend diakses langsung. Bila di belakang reverse proxy (hosting), isi jumlah proxy (biasanya `1`) agar aturan absen dari WiFi kafe membaca IP asli perangkat. Jangan mengisi nilai yang lebih besar dari jumlah proxy sebenarnya, karena IP bisa dipalsukan lewat header `X-Forwarded-For` |
 | `VITE_API_URL` | `frontend/.env` | Alamat backend yang dipanggil frontend |
 | `ANALYTICS_URL` | `backend/.env` | Alamat service analitik (default `http://localhost:8000`) |
 | `ANALYTICS_CRON` | `backend/.env` | Jadwal pembaruan model otomatis dalam WIB (default `30 23 * * *`, isi `off` untuk mematikan) |

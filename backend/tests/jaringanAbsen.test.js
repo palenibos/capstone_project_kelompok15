@@ -1,7 +1,7 @@
 const { app, request, tokenUntuk, auth } = require("./helpers");
 const { sequelize } = require("../models");
 const waktu = require("../helpers/waktu");
-const { normalisasiIp, saranJaringan, dalamJaringan, cekAlamat } = require("../helpers/jaringan");
+const { normalisasiIp, saranJaringan, dalamJaringan, cekAlamat, nilaiTrustProxy } = require("../helpers/jaringan");
 
 let admin, kasir, staff;
 const KAFE = "203.0.113.5";
@@ -25,6 +25,14 @@ afterAll(async () => {
 });
 
 describe("alat bantu alamat jaringan", () => {
+  test.each([
+    ["", false], ["0", false], ["false", false], ["off", false], ["no", false], [undefined, false],
+    ["1", 1], ["2", 2], [" true ", 1], ["yes", 1],
+    ["loopback", "loopback"], ["10.0.0.1", "10.0.0.1"],
+  ])("TRUST_PROXY %p dibaca sebagai %p", (teks, harap) => {
+    expect(nilaiTrustProxy(teks)).toEqual(harap);
+  });
+
   test.each([
     ["::ffff:203.0.113.5", "203.0.113.5"],
     ["::1", "127.0.0.1"],

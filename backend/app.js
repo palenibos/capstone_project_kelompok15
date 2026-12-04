@@ -6,11 +6,12 @@ const app = express();
 const port = process.env.PORT || 3000;
 const router = require("./routers/index");
 const errorHandler = require("./middlewares/errorHandler");
+const { nilaiTrustProxy } = require("./helpers/jaringan");
 
-// Bila backend di belakang reverse proxy (mis. hosting), isi TRUST_PROXY (biasanya 1) agar IP asli
-// perangkat karyawan terbaca untuk aturan absen dari WiFi kafe. Kosongkan bila backend diakses langsung.
-const trustProxy = process.env.TRUST_PROXY;
-if (trustProxy) app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === "true" ? true : trustProxy);
+// Bila backend di belakang reverse proxy (mis. hosting), isi TRUST_PROXY dengan jumlah proxy (biasanya 1)
+// agar IP asli perangkat karyawan terbaca untuk aturan absen dari WiFi kafe. Kosongkan bila backend
+// diakses langsung. Lihat nilaiTrustProxy di helpers/jaringan.js.
+app.set("trust proxy", nilaiTrustProxy(process.env.TRUST_PROXY));
 
 app.use(cors());
 app.use(express.urlencoded({ extended: true }));
