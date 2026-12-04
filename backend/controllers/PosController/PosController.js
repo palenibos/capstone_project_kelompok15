@@ -1,6 +1,6 @@
 const { Op } = require("sequelize");
 const { Transaksi, Pelanggan, RiwayatPoin, sequelize } = require("../../models");
-const { tandaiKedaluwarsa, validasiVoucher } = require("../../helpers/voucher");
+const { tandaiKedaluwarsa, validasiVoucher, pakaiTiket } = require("../../helpers/voucher");
 const { sertakanLengkap, formatTransaksi, buatTransaksi, catatPembayaran } = require("../../helpers/transaksi");
 const tanggalWib = require("../../helpers/tanggalWib");
 const { normalHp } = require("../../helpers/pengguna");
@@ -56,8 +56,19 @@ class PosController {
       if (!body.kode_voucher) throw { name: "BadRequest", message: "Kode voucher wajib diisi" };
       await tandaiKedaluwarsa();
       const id_pelanggan = await pelangganDariHp(body.no_hp);
-      const v = await validasiVoucher({ kode: body.kode_voucher, id_pelanggan, mode: "kasir" });
+      const v = await validasiVoucher({ kode: body.kode_voucher, id_pelanggan, mode: "kasir", terimaTiket: true });
       res.status(200).json(v.info);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // POST /pos/voucher/tiket — { kode_voucher } -> tiket event ditandai terpakai
+  static async pakaiTiket(req, res, next) {
+    try {
+      await tandaiKedaluwarsa();
+      const info = await sequelize.transaction((transaction) => pakaiTiket((req.body ?? {}).kode_voucher, transaction));
+      res.status(200).json(info);
     } catch (error) {
       next(error);
     }
