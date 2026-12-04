@@ -18,7 +18,7 @@ const tglPendek = (t) => new Intl.DateTimeFormat("id-ID", { day: "numeric", mont
 const hariIniWib = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 const MODEL = {
-  prediksi_menu: { judul: "Prediksi menu", satuan: "porsi per menu per hari", format: formatAngka },
+  prediksi_menu: { judul: "Prediksi menu", satuan: "total porsi 7 hari per menu", format: formatAngka },
   forecast_transaksi: { judul: "Forecasting transaksi", satuan: "transaksi per hari", format: formatAngka },
   forecast_pendapatan: { judul: "Forecasting pendapatan", satuan: "rupiah per hari", format: formatRupiah },
 };

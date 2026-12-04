@@ -5,7 +5,7 @@ const path = require("path");
 module.exports = async () => {
   const opsi = {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, NODE_ENV: "test", SEED_DAYS: "7" },
+    env: { ...process.env, NODE_ENV: "test", SEED_DAYS: "7", SUMBER_TRANSAKSI: "dummy" },
     stdio: "pipe",
   };
   try {
