@@ -21,10 +21,10 @@ import Pos from "./pages/kasir/Pos"
 import VoucherReward from "./pages/admin/VoucherReward"
 import RekapPresensi from "./pages/admin/RekapPresensi"
 import LaporanTransaksi from "./pages/admin/LaporanTransaksi"
+import PenandaEvent from "./pages/admin/PenandaEvent"
 import Presensi from "./pages/internal/Presensi"
 import TransaksiKasir from "./pages/kasir/Transaksi"
 import LaporStok from "./pages/staff/LaporStok"
-import SegeraHadir from "./pages/internal/SegeraHadir"
 
 const internal = (roles) => (
   <RequireRole roles={roles}>
@@ -82,7 +82,7 @@ export default function App() {
           <Route path="hak-akses" element={<HakAkses />} />
           <Route path="stok" element={<StokBahan />} />
           <Route path="voucher" element={<VoucherReward />} />
-          <Route path="event" element={<SegeraHadir judul="Penanda Event" tahap="Prompt 10" />} />
+          <Route path="event" element={<PenandaEvent />} />
           <Route path="laporan" element={<LaporanTransaksi />} />
           <Route path="presensi" element={<RekapPresensi />} />
         </Route>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BrainCircuit, CalendarDays, ChartColumn, ChartLine, ClipboardCheck, Clock, Package, Receipt, Trophy, Wallet } from "lucide-react";
+import { BrainCircuit, CalendarDays, ChartColumn, ChartLine, ClipboardCheck, Clock, Gauge, Package, Receipt, RefreshCw, Trophy, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
+import Button from "../../components/internal/Button";
 import Card from "../../components/internal/Card";
 import EmptyState from "../../components/internal/EmptyState";
 import StatCard from "../../components/internal/StatCard";
@@ -16,10 +17,76 @@ const hariPendek = (t) => new Intl.DateTimeFormat("id-ID", { weekday: "short", t
 const tglPendek = (t) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
 const hariIniWib = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
+const MODEL = {
+  prediksi_menu: { judul: "Prediksi menu", satuan: "porsi per menu per hari", format: formatAngka },
+  forecast_transaksi: { judul: "Forecasting transaksi", satuan: "transaksi per hari", format: formatAngka },
+  forecast_pendapatan: { judul: "Forecasting pendapatan", satuan: "rupiah per hari", format: formatRupiah },
+};
+// Kriteria MAPE menurut Lewis (1982).
+const kriteriaMape = (m) =>
+  m == null ? null : m < 10 ? ["Sangat baik", "success"] : m < 20 ? ["Baik", "success"] : m <= 50 ? ["Cukup", "warning"] : ["Kurang akurat", "danger"];
+
+function EvaluasiModel({ evaluasi }) {
+  if (evaluasi.items.length === 0)
+    return (
+      <EmptyState icon={Gauge} title="Belum ada evaluasi model">
+        Tekan Perbarui untuk melatih model. MAE, RMSE, dan MAPE dari data uji muncul di sini.
+      </EmptyState>
+    );
+  const { data_mulai, data_selesai } = evaluasi.items[0];
+  return (
+    <>
+      <div className="grid gap-3 md:grid-cols-3">
+        {evaluasi.items.map((e) => {
+          const m = MODEL[e.model] || { judul: e.model, satuan: "", format: formatAngka };
+          const kriteria = kriteriaMape(e.mape);
+          return (
+            <div key={e.model} className="rounded-xl border border-kmc-border bg-white/[0.03] p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-white">{m.judul}</p>
+                  <p className="text-xs text-kmc-muted2">
+                    {e.algoritma}
+                    {m.satuan && ` · galat dalam ${m.satuan}`}
+                  </p>
+                </div>
+                {kriteria && <Badge variant={kriteria[1]}>{kriteria[0]}</Badge>}
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs text-kmc-muted2">MAE</dt>
+                  <dd className="font-bold break-words">{m.format(e.mae)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-kmc-muted2">RMSE</dt>
+                  <dd className="font-bold break-words">{m.format(e.rmse)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-kmc-muted2">MAPE</dt>
+                  <dd className="font-bold text-kmc-acc">{e.mape == null ? "–" : `${formatAngka(e.mape)}%`}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-xs text-kmc-muted2">
+                Latih {e.jumlah_latih} hari · uji {e.jumlah_uji} hari
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-kmc-muted2">
+        Data {tglPendek(data_mulai)} – {tglPendek(data_selesai)}, dibagi 80% latih dan 20% uji berdasarkan waktu. Kriteria MAPE:
+        di bawah 10% sangat baik, 10–20% baik, 20–50% cukup (Lewis, 1982). · Diperbarui {formatWaktu(evaluasi.diperbarui)}
+      </p>
+    </>
+  );
+}
+
 export default function Dashboard() {
   const [tanggal, setTanggal] = useState(hariIniWib);
   const [data, setData] = useState(null);
   const [periode, setPeriode] = useState(7);
+  const [versi, setVersi] = useState(0); // naik setelah model diperbarui agar data dimuat ulang
+  const [memperbarui, setMemperbarui] = useState(false);
 
   useEffect(() => {
     let aktif = true;
@@ -30,29 +97,56 @@ export default function Dashboard() {
     return () => {
       aktif = false;
     };
-  }, [tanggal]);
+  }, [tanggal, versi]);
+
+  const perbarui = async () => {
+    setMemperbarui(true);
+    const id = toast.loading("Melatih ulang model, biasanya kurang dari satu menit…");
+    try {
+      const { data: hasil } = await api.post("/analitik/perbarui");
+      toast.success(hasil.message, { id });
+      setVersi((v) => v + 1);
+    } catch (e) {
+      toast.error(pesanError(e, "Prediksi gagal diperbarui"), { id, duration: 6000 });
+    } finally {
+      setMemperbarui(false);
+    }
+  };
 
   if (!data) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat dashboard…</p>;
 
   const r = data.ringkasan;
   const maksTerlaris = Math.max(...data.menu_terlaris.map((m) => m.terjual), 1);
   const forecast = data.forecasting.slice(0, periode);
+  const prediksi = data.prediksi_menu.items[0];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-kmc-muted2">Hanya menghitung transaksi yang sudah dibayar.</p>
-        <label className="flex items-center gap-2 text-sm text-kmc-muted">
-          <CalendarDays size={16} className="text-kmc-acc" />
-          <span className="sr-only">Tanggal</span>
-          <input
-            type="date"
-            value={tanggal}
-            max={hariIniWib()}
-            onChange={(e) => e.target.value && setTanggal(e.target.value)}
-            className="rounded-xl border border-kmc-border bg-kmc-bg2/60 px-3 py-2 text-sm text-white [color-scheme:dark] outline-none focus:border-kmc-acc"
-          />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-kmc-muted">
+            <CalendarDays size={16} className="text-kmc-acc" />
+            <span className="sr-only">Tanggal</span>
+            <input
+              type="date"
+              value={tanggal}
+              max={hariIniWib()}
+              onChange={(e) => e.target.value && setTanggal(e.target.value)}
+              className="rounded-xl border border-kmc-border bg-kmc-bg2/60 px-3 py-2 text-sm text-white [color-scheme:dark] outline-none focus:border-kmc-acc"
+            />
+          </label>
+          <Button
+            variant="outline"
+            icon={RefreshCw}
+            className={`py-2 ${memperbarui ? "[&>svg]:animate-spin" : ""}`}
+            disabled={memperbarui}
+            title="Latih ulang model prediksi menu dan forecasting dengan data terbaru"
+            onClick={perbarui}
+          >
+            {memperbarui ? "Memperbarui…" : "Perbarui"}
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -128,7 +222,7 @@ export default function Dashboard() {
         >
           {forecast.length === 0 ? (
             <EmptyState icon={ChartLine} title="Belum ada hasil forecasting">
-              Forecasting dihitung oleh model analitik (tahap analitik prediktif). Setelah model dijalankan, grafiknya muncul di sini.
+              Tekan Perbarui untuk menjalankan model forecasting. Grafik perkiraan pendapatan 30 hari ke depan muncul di sini.
             </EmptyState>
           ) : (
             <>
@@ -149,6 +243,18 @@ export default function Dashboard() {
                   ),
                 }))}
               />
+              {forecast.some((f) => f.event) && (
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-kmc-muted">
+                  <span className="h-3 border-l-2 border-dashed border-kmc-acc" aria-hidden />
+                  {forecast
+                    .filter((f) => f.event)
+                    .map((f) => (
+                      <span key={f.tanggal}>
+                        <span className="font-semibold text-kmc-acc">{tglPendek(f.tanggal)}</span> {f.event}
+                      </span>
+                    ))}
+                </p>
+              )}
               <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-xl bg-white/5 p-3">
                   <p className="text-xs text-kmc-muted2">Perkiraan transaksi</p>
@@ -163,10 +269,14 @@ export default function Dashboard() {
           )}
         </Card>
 
-        <Card icon={BrainCircuit} title="Prediksi Menu Berpotensi Laku" subtitle="Minggu depan">
+        <Card
+          icon={BrainCircuit}
+          title="Prediksi Menu Berpotensi Laku"
+          subtitle={prediksi ? `7 hari ke depan · ${tglPendek(prediksi.periode_mulai)} – ${tglPendek(prediksi.periode_selesai)}` : "7 hari ke depan"}
+        >
           {data.prediksi_menu.items.length === 0 ? (
             <EmptyState icon={BrainCircuit} title="Belum ada prediksi">
-              Prediksi dihasilkan model analitik prediktif.
+              Tekan Perbarui untuk menjalankan model regresi prediksi menu.
             </EmptyState>
           ) : (
             <>
@@ -181,7 +291,7 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-xs text-kmc-muted2">Hasil model analitik prediktif · diperbarui {formatWaktu(data.prediksi_menu.diperbarui)}</p>
+              <p className="mt-3 text-xs text-kmc-muted2">Regresi Linear · diperbarui {formatWaktu(data.prediksi_menu.diperbarui)}</p>
             </>
           )}
         </Card>
@@ -222,7 +332,7 @@ export default function Dashboard() {
         <Card icon={Package} title="Perkiraan Kebutuhan Bahan Baku" subtitle="7 hari ke depan">
           {data.kebutuhan_bahan.length === 0 ? (
             <EmptyState icon={Package} title="Belum ada perkiraan kebutuhan">
-              Dihitung dari forecasting penjualan dikali resep tiap menu.
+              Dihitung dari forecasting penjualan dikali resep tiap menu. Tekan Perbarui untuk menghitungnya.
             </EmptyState>
           ) : (
             <table className="w-full text-left text-sm">
@@ -252,6 +362,10 @@ export default function Dashboard() {
           )}
         </Card>
       </div>
+
+      <Card icon={Gauge} title="Evaluasi Model" subtitle="Galat prediksi pada data uji (MAE, RMSE, MAPE)">
+        <EvaluasiModel evaluasi={data.evaluasi_model} />
+      </Card>
     </div>
   );
 }
