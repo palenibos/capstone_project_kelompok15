@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Inbox, Search, ShoppingCart, TicketPercent, Trash2, X } from "lucide-react";
+import { Inbox, Search, ShoppingCart, Ticket, TicketPercent, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
 import Button from "../../components/internal/Button";
@@ -12,6 +12,9 @@ import StrukModal from "../../components/kasir/StrukModal";
 import api, { pesanError } from "../../utils/axios";
 import { formatRupiah, formatWaktu } from "../../utils/format";
 import { LABEL_JENIS } from "../../utils/statusPesanan";
+
+const tanggalBerlaku = (t) =>
+  t ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`)) : "Tanpa batas";
 
 const JENIS = [
   { value: "dine_in", label: "Makan di Tempat" },
@@ -36,6 +39,8 @@ export default function Pos() {
   const [kodeVoucher, setKodeVoucher] = useState("");
   const [voucher, setVoucher] = useState(null); // hasil cek voucher
   const [cekVoucher, setCekVoucher] = useState(false);
+  const [tiket, setTiket] = useState(null); // tiket event yang sedang dicek
+  const [memakaiTiket, setMemakaiTiket] = useState(false);
   const [masuk, setMasuk] = useState([]);
   const [bayar, setBayar] = useState(null); // { mode: "baru" } | { mode: "masuk", pesanan }
   const [berhasil, setBerhasil] = useState(null); // transaksi terakhir
@@ -104,6 +109,8 @@ export default function Pos() {
     setCekVoucher(true);
     try {
       const { data } = await api.post("/pos/voucher/cek", { kode_voucher: kodeVoucher.trim(), no_hp: noHp.trim() });
+      // Tiket event bukan potongan belanja: kasir cukup menandainya terpakai.
+      if (data.jenis_reward === "event") return setTiket(data);
       setVoucher(data);
       setKodeVoucher(data.kode_voucher);
       toast.success(`Voucher ${data.nama_reward} milik ${data.pelanggan.nama}`);
@@ -112,6 +119,19 @@ export default function Pos() {
       toast.error(pesanError(e, "Voucher tidak valid"));
     } finally {
       setCekVoucher(false);
+    }
+  };
+  const tandaiTiket = async () => {
+    setMemakaiTiket(true);
+    try {
+      const { data } = await api.post("/pos/voucher/tiket", { kode_voucher: tiket.kode_voucher });
+      toast.success(`${data.nama_reward} milik ${data.pelanggan.nama} ditandai terpakai`);
+      setTiket(null);
+      setKodeVoucher("");
+    } catch (e) {
+      toast.error(pesanError(e, "Tiket gagal ditandai"));
+    } finally {
+      setMemakaiTiket(false);
     }
   };
   const lepasVoucher = () => {
@@ -336,7 +356,7 @@ export default function Pos() {
                     value={kodeVoucher}
                     onChange={(e) => setKodeVoucher(e.target.value.toUpperCase())}
                     onKeyDown={(e) => e.key === "Enter" && pakaiVoucher()}
-                    placeholder="Kode voucher (KMC-XXXX)"
+                    placeholder="Kode voucher / tiket (KMC-XXXX)"
                     aria-label="Kode voucher"
                     className="min-w-0 flex-1 rounded-xl border border-kmc-border bg-kmc-bg2/60 px-3 py-2 text-sm text-white outline-none focus:border-kmc-acc"
                   />
@@ -419,6 +439,44 @@ export default function Pos() {
             <div className="flex justify-between text-base">
               <span className="text-kmc-muted">Kembalian</span>
               <span className="font-bold text-kmc-success">{formatRupiah(berhasil.pembayaran.kembalian)}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!tiket}
+        title="Tiket event"
+        subtitle="Tandai terpakai saat customer masuk ke acara. Tiket hanya bisa dipakai sekali."
+        onClose={() => !memakaiTiket && setTiket(null)}
+        width="max-w-sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setTiket(null)} disabled={memakaiTiket}>
+              Batal
+            </Button>
+            <Button onClick={tandaiTiket} disabled={memakaiTiket}>
+              {memakaiTiket ? "Menandai…" : "Tandai sudah dipakai"}
+            </Button>
+          </>
+        }
+      >
+        {tiket && (
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center gap-3 rounded-2xl border border-kmc-acc/40 bg-kmc-acc/10 p-3">
+              <Ticket size={22} className="shrink-0 text-kmc-acc" />
+              <div className="min-w-0">
+                <p className="font-semibold">{tiket.nama_reward}</p>
+                <p className="font-mono text-xs text-kmc-acc">{tiket.kode_voucher}</p>
+              </div>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-kmc-muted">Milik</span>
+              <span className="text-right">{tiket.pelanggan.nama}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-kmc-muted">Berlaku s.d.</span>
+              <span>{tanggalBerlaku(tiket.berlaku_hingga)}</span>
             </div>
           </div>
         )}

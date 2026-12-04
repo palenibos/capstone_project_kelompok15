@@ -78,6 +78,7 @@ router.post("/pos/transaksi/:id/bayar", authorize("kasir"), PosController.bayar)
 router.patch("/pos/transaksi/:id/status", authorize("kasir"), PosController.ubahStatus);
 router.get("/pos/transaksi/:id/struk", authorize("kasir"), PosController.struk);
 router.post("/pos/voucher/cek", authorize("kasir"), PosController.cekVoucher);
+router.post("/pos/voucher/tiket", authorize("kasir"), PosController.pakaiTiket);
 
 // Poin loyalty customer
 router.get("/poin/saya", authorize("customer"), PoinController.saya);

@@ -183,6 +183,38 @@ describe("voucher saat checkout", () => {
     const ok = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", kode_voucher: k, items: [{ id_menu: await idMenu("Caffe Latte"), jumlah: 2 }], pembayaran: { metode: "tunai", nominal_bayar: 50000 } });
     expect(ok.body).toMatchObject({ subtotal: 54000, potongan_voucher: 50000, pelanggan: { nama: "Rizky Ramadhan" } });
   });
+
+  test("POS: tiket event bisa dicek lalu ditandai terpakai, hanya sekali", async () => {
+    await setSaldo("rizky@gmail.com", 500);
+    const k = (await tukar(rizky, "Tiket Live Music Jumat")).body.kode_voucher;
+    const cek = await request(app).post("/pos/voucher/cek").set(auth(kasir)).send({ kode_voucher: k });
+    expect(cek.status).toBe(200);
+    expect(cek.body).toMatchObject({ kode_voucher: k, jenis_reward: "event", nama_reward: "Tiket Live Music Jumat", pelanggan: { nama: "Rizky Ramadhan" } });
+
+    const pakai = () => request(app).post("/pos/voucher/tiket").set(auth(kasir)).send({ kode_voucher: k.toLowerCase() });
+    const hasil = await Promise.all([pakai(), pakai()]);
+    expect(hasil.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(hasil.find((r) => r.status === 200).body).toMatchObject({ kode_voucher: k, jenis_reward: "event", status_penukaran: "terpakai" });
+    expect(hasil.find((r) => r.status === 400).body.message).toBe("Voucher sudah terpakai");
+    expect((await q(`SELECT status_penukaran FROM penukaran_poin WHERE kode_voucher=:k`, { k }))[0].status_penukaran).toBe("terpakai");
+
+    const lagi = await request(app).post("/pos/voucher/cek").set(auth(kasir)).send({ kode_voucher: k });
+    expect([lagi.status, lagi.body.message]).toEqual([400, "Voucher sudah terpakai"]);
+  });
+
+  test("POS: tandai tiket menolak voucher belanja, kode asal, dan selain kasir", async () => {
+    await setSaldo("rizky@gmail.com", 500);
+    const belanja = (await tukar(rizky, "Potongan Rp10.000")).body.kode_voucher;
+    const tiket = (kode, token = kasir) => request(app).post("/pos/voucher/tiket").set(auth(token)).send({ kode_voucher: kode });
+    const r1 = await tiket(belanja);
+    expect([r1.status, r1.body.message]).toEqual([400, "Kode ini voucher belanja, pakai di kolom voucher pesanan"]);
+    expect((await q(`SELECT status_penukaran FROM penukaran_poin WHERE kode_voucher=:k`, { k: belanja }))[0].status_penukaran).toBe("aktif");
+    const r2 = await tiket("KMC-ZZZZ");
+    expect([r2.status, r2.body.message]).toEqual([400, "Voucher tidak ditemukan"]);
+    const r3 = await tiket("");
+    expect([r3.status, r3.body.message]).toEqual([400, "Kode voucher wajib diisi"]);
+    expect((await tiket(belanja, rizky)).status).toBe(403);
+  });
 });
 
 describe("admin: voucher & reward", () => {
