@@ -1,3 +1,4 @@
+const { Op } = require("sequelize");
 const { BahanBaku, RiwayatStok, User, sequelize } = require("../../models");
 const { formatBahan, ubahStok, perbaruiKetersediaanMenu, angka } = require("../../helpers/stok");
 
@@ -19,6 +20,13 @@ function cekAngka(nilai, { wajib = true, pesanAngka, pesanNegatif }) {
   if (!Number.isFinite(n)) throw { name: "BadRequest", message: pesanAngka };
   if (n < 0) throw { name: "BadRequest", message: pesanNegatif };
   return n;
+}
+
+// Nama bahan tidak boleh sama dengan bahan lain (tanpa membedakan huruf besar/kecil).
+async function cekNamaUnik(nama, kecualiId, transaction) {
+  const sama = sequelize.where(sequelize.fn("lower", sequelize.col("nama_bahan")), nama.toLowerCase());
+  const where = kecualiId ? { [Op.and]: [sama, { id_bahan: { [Op.ne]: kecualiId } }] } : sama;
+  if (await BahanBaku.findOne({ where, transaction })) throw { name: "BadRequest", message: "Nama bahan sudah ada" };
 }
 
 class StokController {
@@ -137,9 +145,7 @@ class StokController {
       const minimum = cekAngka(body.stok_minimum, { wajib: false, pesanAngka: "Stok minimum harus berupa angka", pesanNegatif: "Stok minimum tidak boleh negatif" }) ?? 0;
 
       const bahan = await sequelize.transaction(async (transaction) => {
-        if (await BahanBaku.findOne({ where: sequelize.where(sequelize.fn("lower", sequelize.col("nama_bahan")), nama.toLowerCase()), transaction })) {
-          throw { name: "BadRequest", message: "Nama bahan sudah ada" };
-        }
+        await cekNamaUnik(nama, null, transaction);
         const b = await BahanBaku.create(
           { nama_bahan: nama, kategori_bahan: body.kategori_bahan?.trim?.() || null, satuan, stok_saat_ini: 0, stok_minimum: minimum, status_aktif: true },
           { transaction }
@@ -161,7 +167,10 @@ class StokController {
       const body = req.body ?? {};
       const bahan = await cariBahan(req.params.id);
       const ubah = {};
-      if (typeof body.nama_bahan === "string" && body.nama_bahan.trim()) ubah.nama_bahan = body.nama_bahan.trim();
+      if (typeof body.nama_bahan === "string" && body.nama_bahan.trim()) {
+        ubah.nama_bahan = body.nama_bahan.trim();
+        await cekNamaUnik(ubah.nama_bahan, bahan.id_bahan);
+      }
       if (typeof body.satuan === "string" && body.satuan.trim()) ubah.satuan = body.satuan.trim();
       if (body.kategori_bahan !== undefined) ubah.kategori_bahan = body.kategori_bahan?.trim?.() || null;
       const minimum = cekAngka(body.stok_minimum, { wajib: false, pesanAngka: "Stok minimum harus berupa angka", pesanNegatif: "Stok minimum tidak boleh negatif" });
