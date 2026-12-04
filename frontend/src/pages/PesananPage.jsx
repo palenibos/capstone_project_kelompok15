@@ -17,6 +17,7 @@ export default function PesananPage() {
   const { no } = useParams();
   const [pesanan, setPesanan] = useState(null);
   const [gagal, setGagal] = useState("");
+  const [terputus, setTerputus] = useState(false);
 
   useEffect(() => {
     let aktif = true;
@@ -27,9 +28,17 @@ export default function PesananPage() {
         .then(({ data }) => {
           if (!aktif) return;
           setPesanan(data);
+          setTerputus(false);
           if (!["selesai", "batal"].includes(data.status_pesanan)) timer = setTimeout(ambil, 10000);
         })
-        .catch((e) => aktif && setGagal(pesanError(e, "Pesanan tidak ditemukan")));
+        .catch((e) => {
+          if (!aktif) return;
+          const status = e.response?.status;
+          if (status === 403 || status === 404) return setGagal(pesanError(e, "Pesanan tidak ditemukan"));
+          // Gangguan sementara (jaringan/server): tetap tampilkan data terakhir dan coba lagi.
+          setTerputus(true);
+          timer = setTimeout(ambil, 10000);
+        });
     ambil();
     return () => {
       aktif = false;
@@ -38,7 +47,8 @@ export default function PesananPage() {
   }, [no]);
 
   if (gagal) return <p className="py-16 text-center text-sm text-kmc-muted2">{gagal}</p>;
-  if (!pesanan) return <p className="py-16 text-center text-sm text-kmc-muted2">Memuat pesanan…</p>;
+  if (!pesanan)
+    return <p className="py-16 text-center text-sm text-kmc-muted2">{terputus ? "Pesanan belum dapat dimuat. Mencoba lagi…" : "Memuat pesanan…"}</p>;
 
   const idx = TAHAP.findIndex((t) => t.status === pesanan.status_pesanan);
   const belumBayar = pesanan.status_pesanan === "menunggu_pembayaran";
@@ -53,6 +63,11 @@ export default function PesananPage() {
         <p className="mt-1 text-sm text-kmc-muted2">Tunjukkan nomor ini ke kasir</p>
         <p className="mt-3 text-4xl font-extrabold tracking-wide text-kmc-acc">{pesanan.no_transaksi}</p>
         <p className="mt-1 text-xs text-kmc-muted2">{formatWaktu(pesanan.tanggal_waktu)}</p>
+        {terputus && (
+          <p role="status" className="mt-2 text-xs text-kmc-acc2">
+            Status belum bisa diperbarui. Mencoba lagi…
+          </p>
+        )}
       </section>
 
       <section className="rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4 text-center">

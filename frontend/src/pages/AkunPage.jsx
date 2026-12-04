@@ -5,6 +5,7 @@ import Avatar from "../components/internal/Avatar";
 import Badge from "../components/internal/Badge";
 import api from "../utils/axios";
 import { ambilUser, berandaUntuk, hapusSesi, LABEL_ROLE } from "../utils/auth";
+import { kosongkanKeranjang } from "../utils/keranjang";
 import { formatRupiah, formatWaktu } from "../utils/format";
 
 const STATUS = {
@@ -55,8 +56,16 @@ export default function AkunPage() {
     );
   }
 
+  // Keranjang, catatan, dan favorit ikut dihapus agar customer berikutnya di perangkat yang sama mulai dari kosong.
   const keluar = () => {
     hapusSesi();
+    kosongkanKeranjang();
+    try {
+      ["keranjang_catatan", "keranjang_jenis"].forEach((k) => sessionStorage.removeItem(k));
+      localStorage.removeItem("favorites");
+    } catch {
+      // penyimpanan diblokir: tidak ada yang perlu dihapus
+    }
     navigate("/login", { replace: true });
   };
 

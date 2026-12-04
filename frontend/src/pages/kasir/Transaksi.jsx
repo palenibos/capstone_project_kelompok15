@@ -12,7 +12,7 @@ import api, { pesanError } from "../../utils/axios";
 import { formatRupiah } from "../../utils/format";
 import { LABEL_METODE, STATUS_BERIKUT, STATUS_PESANAN } from "../../utils/statusPesanan";
 
-const jam = (w) => new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(w));
+const jam = (w) => new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(w));
 const FILTER = ["semua", "menunggu_pembayaran", "diproses", "siap_diambil", "selesai", "batal"];
 
 export default function Transaksi() {
@@ -169,12 +169,13 @@ export default function Transaksi() {
             </Button>
             <Button
               variant="danger"
+              disabled={sibuk === batal?.id_transaksi}
               onClick={async () => {
                 await ubahStatus(batal, "batal");
                 setBatal(null);
               }}
             >
-              Ya, batalkan
+              {sibuk === batal?.id_transaksi ? "Membatalkan…" : "Ya, batalkan"}
             </Button>
           </>
         }

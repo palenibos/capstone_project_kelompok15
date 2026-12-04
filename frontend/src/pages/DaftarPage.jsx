@@ -24,13 +24,16 @@ export default function DaftarPage() {
 
   const ubah = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
+  // Sama dengan server: spasi, titik, tanda hubung, dan kurung diabaikan; +62/62 dibaca sebagai 0.
+  const hpBaku = () => form.phoneNumber.replace(/[\s.()-]/g, "").replace(/^\+?62/, "0");
+
   const validasi = () => {
     const err = {};
     if (!form.fullName.trim()) err.fullName = "Nama lengkap wajib diisi";
     if (!form.username.trim()) err.username = "Username wajib diisi";
     else if (/\s/.test(form.username.trim())) err.username = "Username tidak boleh mengandung spasi";
     if (!EMAIL.test(form.email.trim())) err.email = "Format email tidak valid";
-    if (!/^0\d{8,13}$/.test(form.phoneNumber.trim())) err.phoneNumber = "Nomor HP diawali 0, 9–14 digit";
+    if (!/^0\d{8,13}$/.test(hpBaku())) err.phoneNumber = "Nomor HP diawali 0, 9–14 digit";
     if (form.password.length < 8) err.password = "Kata sandi minimal 8 karakter";
     if (form.ulang !== form.password) err.ulang = "Kata sandi tidak sama";
     return err;
@@ -45,7 +48,7 @@ export default function DaftarPage() {
 
     setLoading(true);
     try {
-      const data = { fullName: form.fullName.trim(), username: form.username.trim(), email: form.email.trim(), phoneNumber: form.phoneNumber.trim(), password: form.password };
+      const data = { fullName: form.fullName.trim(), username: form.username.trim(), email: form.email.trim(), phoneNumber: hpBaku(), password: form.password };
       await api.post("/register", data);
       const { data: sesi } = await api.post("/login", { email: data.email, password: data.password });
       simpanSesi(sesi);
@@ -55,6 +58,7 @@ export default function DaftarPage() {
       const m = pesanError(e2, "Gagal mendaftar");
       if (m === "Email sudah terdaftar") setError({ email: m });
       else if (m === "Username sudah dipakai") setError({ username: m });
+      else if (m === "Nomor HP sudah terdaftar") setError({ phoneNumber: m });
       else setPesan(m);
     } finally {
       setLoading(false);

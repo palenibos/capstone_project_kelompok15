@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Banknote, CreditCard, QrCode } from "lucide-react";
 import Modal from "../internal/Modal";
 import Button from "../internal/Button";
@@ -17,7 +17,7 @@ function GambarQris() {
   return (
     <div className="mx-auto flex size-48 flex-col items-center justify-center gap-2 rounded-xl bg-white p-3 text-center text-kmc-on">
       <QrCode size={96} strokeWidth={1.2} />
-      <span className="text-[10px] leading-tight">Simpan gambar QRIS kafe di frontend/public/qris.png</span>
+      <span className="text-[11px] leading-tight">Gambar QRIS belum dipasang. Pakai QRIS cetak di meja kasir.</span>
     </div>
   );
 }
@@ -28,21 +28,30 @@ export default function ModalBayar({ total, judul, rincian, onBatal, onKonfirmas
   const [uang, setUang] = useState("");
   const [pesan, setPesan] = useState("");
   const [memproses, setMemproses] = useState(false);
+  const sibuk = useRef(false); // penahan klik ganda sebelum state sempat berubah
 
   const nominal = Number(String(uang).replace(/\D/g, "")) || 0;
   const kurang = metode === "tunai" && nominal < total;
   const pilihanCepat = [...new Set([total, Math.ceil(total / 10000) * 10000, 50000, 100000])].filter((n) => n >= total).slice(0, 4);
 
   const konfirmasi = async () => {
+    if (sibuk.current) return;
+    sibuk.current = true;
     setMemproses(true);
     setPesan("");
-    const err = await onKonfirmasi(metode === "tunai" ? { metode, nominal_bayar: nominal } : { metode });
-    if (err) setPesan(err);
-    setMemproses(false);
+    try {
+      const err = await onKonfirmasi(metode === "tunai" ? { metode, nominal_bayar: nominal } : { metode });
+      if (err) setPesan(err);
+    } finally {
+      sibuk.current = false;
+      setMemproses(false);
+    }
   };
+  // Selama pembayaran dikirim, modal tidak bisa ditutup: menutup lalu mengonfirmasi ulang membuat transaksi ganda.
+  const batal = () => !sibuk.current && onBatal();
 
   return (
-    <Modal open title={judul || "Proses Pembayaran"} onClose={onBatal} width="max-w-md">
+    <Modal open title={judul || "Proses Pembayaran"} onClose={batal} width="max-w-md">
       <div className="space-y-5">
         {rincian}
         <div className="rounded-2xl bg-kmc-acc/10 p-4 text-center">
@@ -109,7 +118,7 @@ export default function ModalBayar({ total, judul, rincian, onBatal, onKonfirmas
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onBatal}>
+          <Button variant="outline" onClick={batal} disabled={memproses}>
             Batal
           </Button>
           <Button onClick={konfirmasi} disabled={memproses || kurang}>

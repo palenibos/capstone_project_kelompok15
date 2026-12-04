@@ -253,7 +253,7 @@ export default function PenandaEvent() {
         </div>
       </Card>
 
-      <Card icon={CalendarDays} title="Daftar Event Bulan Ini" subtitle="Event yang sudah lewat dipakai model untuk mempelajari pengaruh event terhadap penjualan">
+      <Card icon={CalendarDays} title={`Daftar Event ${fmt(`${bulan}-01`, { month: "long", year: "numeric" })}`} subtitle="Event yang sudah lewat dipakai model untuk mempelajari pengaruh event terhadap penjualan">
         {event.length === 0 ? (
           <p className="py-8 text-center text-sm text-kmc-muted2">{hasil?.bulan === bulan ? "Belum ada event di bulan ini." : "Memuat event…"}</p>
         ) : (
