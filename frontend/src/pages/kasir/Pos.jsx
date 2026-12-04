@@ -193,7 +193,7 @@ export default function Pos() {
             <p className="text-sm text-kmc-muted2">Daftar diperbarui otomatis setiap 15 detik.</p>
           </div>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {masuk.map((p) => (
               <article key={p.id_transaksi} className="flex flex-col rounded-2xl border border-kmc-border bg-kmc-surface/80 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -224,7 +224,7 @@ export default function Pos() {
           </div>
         )
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="space-y-3">
             <label className="relative block">
               <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-kmc-muted2" />
