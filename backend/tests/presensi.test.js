@@ -54,6 +54,29 @@ describe("absen masuk & pulang", () => {
     expect([lagi.status, lagi.body.message]).toEqual([400, "Kamu sudah absen pulang hari ini"]);
   });
 
+  test("shift malam: absen pulang setelah pukul 00.00 menutup presensi kemarin", async () => {
+    const citra = await tokenUntuk("citra@kosanmantan.id");
+    waktu.atur(wib("2025-01-08", "15:02:00"));
+    expect((await masuk(citra)).status).toBe(201);
+    waktu.atur(wib("2025-01-09", "00:20:00"));
+    const saya = await request(app).get("/presensi/saya").set(auth(citra));
+    expect(saya.body.hari_ini).toMatchObject({ tanggal: "2025-01-08", jam_pulang: null });
+    const res = await pulang(citra);
+    expect([res.status, res.body.tanggal, res.body.jam_pulang]).toEqual([200, "2025-01-08", "00:20:00"]);
+    const lagi = await pulang(citra);
+    expect([lagi.status, lagi.body.message]).toEqual([400, "Absen masuk dulu sebelum absen pulang"]);
+  });
+
+  test("setelah pukul 06.00, presensi kemarin yang belum ditutup tidak lagi bisa dipulangkan", async () => {
+    const citra = await tokenUntuk("citra@kosanmantan.id");
+    waktu.atur(wib("2025-01-10", "15:00:00"));
+    expect((await masuk(citra)).status).toBe(201);
+    waktu.atur(wib("2025-01-11", "06:00:00"));
+    const res = await pulang(citra);
+    expect([res.status, res.body.message]).toEqual([400, "Absen masuk dulu sebelum absen pulang"]);
+    expect((await request(app).get("/presensi/saya").set(auth(citra))).body.hari_ini).toBeNull();
+  });
+
   test("masuk pukul 00.30 WIB tercatat di tanggal WIB, bukan tanggal UTC", async () => {
     waktu.atur(wib("2025-01-07", "00:30:00"));
     const res = await masuk(staff);
