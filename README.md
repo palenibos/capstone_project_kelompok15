@@ -1,14 +1,14 @@
-# RestoApp
+# SIM Operasional Kosan Mantan Coffee
 
-Aplikasi pemesanan menu restoran. Satu repo berisi dua aplikasi:
+Sistem informasi operasional kedai kopi Kosan Mantan Coffee: pemesanan lewat website, kasir (POS), stok bahan baku, poin loyalty, presensi dan denda karyawan, laporan penjualan, serta prediksi menu dan forecasting penjualan. Satu repo berisi tiga aplikasi:
 
 | Folder | Isi | Teknologi | Port |
 |---|---|---|---|
-| `backend/` | REST API (menu, kategori, login) | Node.js, Express, Sequelize, PostgreSQL | 3000 |
-| `frontend/` | Tampilan pelanggan | React, Vite, Tailwind | 5173 |
+| `backend/` | REST API, daftar endpoint ada di [`backend/README.md`](backend/README.md) | Node.js, Express, Sequelize, PostgreSQL | 3000 |
+| `frontend/` | Website customer dan halaman internal (admin, kasir, staff operasional) | React, Vite, Tailwind | 5173 |
 | `analytics/` | Prediksi menu, forecasting penjualan, evaluasi model | Python, FastAPI, pandas, scikit-learn | 8000 |
 
-Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`) tetap tersimpan di repo ini.
+Project ini dikembangkan dari contoh aplikasi RestoApp. Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`) tetap tersimpan di repo ini.
 
 ## Prasyarat
 
@@ -61,7 +61,16 @@ Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`
 
 6. Buka http://localhost:5173
 
-Akun awal ada di `backend/data/users.json`.
+Akun awal ada di `backend/data/users.json`, semuanya berpassword `password123`:
+
+| Role | Email |
+|---|---|
+| Admin | admin@kosanmantan.id |
+| Kasir | andi@kosanmantan.id, citra@kosanmantan.id |
+| Staff operasional | budi@kosanmantan.id, dewi@kosanmantan.id, eko@kosanmantan.id |
+| Customer | rizky@gmail.com, salsa@gmail.com, fajar@gmail.com, nadia@gmail.com, yoga@gmail.com |
+
+Bila memperbarui kode tanpa `db:reset`, jalankan migrasi baru dari folder `backend` dengan `npx sequelize-cli db:migrate`.
 
 ## Pengujian
 
@@ -79,6 +88,7 @@ Tes service analitik dijalankan dari folder `analytics` (lihat [`analytics/READM
 |---|---|---|
 | `PORT` | `backend/.env` | Port backend (default 3000) |
 | `JWT_SECRET` | `backend/.env` | Kunci untuk menandatangani token login |
+| `JWT_EXPIRES_IN` | `backend/.env` | Masa berlaku token login (default `1d`; contoh lain `12h`, `7d`) |
 | `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | `backend/.env` | Koneksi PostgreSQL (default nama database `kosan_mantan_db`) |
 | `VITE_API_URL` | `frontend/.env` | Alamat backend yang dipanggil frontend |
 | `ANALYTICS_URL` | `backend/.env` | Alamat service analitik (default `http://localhost:8000`) |
