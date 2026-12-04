@@ -21,6 +21,19 @@ const RE_JAM = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 const MAKS_ITEM_JADWAL = 500;
 const INT_MAKS = 2147483647;
 
+// Sebelum pukul ini, absen pulang masih bisa menutup presensi kemarin (shift yang selesai lewat 00.00).
+const BATAS_PULANG_KEMARIN = "06:00:00";
+
+// Presensi yang ditutup oleh absen pulang: milik hari ini, atau milik kemarin yang belum pulang
+// bila sekarang masih dini hari.
+async function presensiBerjalan(id_karyawan, sekarang, transaction, kunci = false) {
+  const { tanggal, jam } = bagianWib(sekarang);
+  const opsi = { transaction, ...(kunci ? { lock: transaction.LOCK.UPDATE } : {}) };
+  const hariIni = await Presensi.findOne({ where: { id_karyawan, tanggal }, ...opsi });
+  if (hariIni || jam >= BATAS_PULANG_KEMARIN) return hariIni;
+  return Presensi.findOne({ where: { id_karyawan, tanggal: geserTanggal(tanggal, -1), jam_pulang: null }, ...opsi });
+}
+
 const formatBaris = (p) => ({
   id_presensi: p.id_presensi,
   tanggal: p.tanggal,
@@ -80,8 +93,9 @@ class PresensiController {
       await wajibDariJaringanKafe(ipKlien(req));
       const baris = await sequelize.transaction(async (transaction) => {
         const k = await karyawanSaya(req.user.id, transaction);
-        const { tanggal, jam } = bagianWib(waktu.sekarang());
-        const p = await Presensi.findOne({ where: { id_karyawan: k.id_karyawan, tanggal }, transaction, lock: transaction.LOCK.UPDATE });
+        const sekarang = waktu.sekarang();
+        const { jam } = bagianWib(sekarang);
+        const p = await presensiBerjalan(k.id_karyawan, sekarang, transaction, true);
         if (!p) throw salah("Absen masuk dulu sebelum absen pulang");
         if (p.jam_pulang) throw salah("Kamu sudah absen pulang hari ini");
         await p.update({ jam_pulang: jam }, { transaction });
@@ -102,7 +116,7 @@ class PresensiController {
       const { awal, akhir } = rentangBulan(req.query.bulan || hariIni.slice(0, 7));
       const [rows, today, shift, jaringan] = await Promise.all([
         Presensi.findAll({ where: { id_karyawan: k.id_karyawan, tanggal: { [Op.gte]: awal, [Op.lt]: akhir } }, order: [["tanggal", "DESC"]] }),
-        Presensi.findOne({ where: { id_karyawan: k.id_karyawan, tanggal: hariIni } }),
+        presensiBerjalan(k.id_karyawan, sekarang),
         JadwalShift.findAll({ where: { id_karyawan: k.id_karyawan, tanggal: { [Op.between]: [hariIni, geserTanggal(hariIni, 6)] } } }),
         statusJaringan(ipKlien(req)),
       ]);
@@ -132,8 +146,11 @@ class PresensiController {
 
 // Karyawan untuk rekap. Hari "tidak hadir" dihitung sejak karyawan terdaftar atau sejak absen
 // pertamanya (mana yang lebih dulu), agar karyawan baru tidak dianggap bolos sebelum bergabung.
+// Hanya kasir/staff yang masih aktif yang wajib hadir; karyawan yang sudah nonaktif atau kini admin
+// hanya ditampilkan presensinya, tanpa hari tidak hadir.
 const SQL_KARYAWAN_REKAP = `
   SELECT k.id_karyawan, coalesce(u."fullName", u.username) AS nama, k.jabatan, k.jam_masuk_jadwal, u."isActive" AS aktif,
+         (u."isActive" AND u.role IN ('kasir', 'staff_operasional')) AS wajib_hadir,
          least((k."createdAt" AT TIME ZONE 'Asia/Jakarta')::date,
                (SELECT min(x.tanggal) FROM presensi x WHERE x.id_karyawan = k.id_karyawan))::text AS mulai_hitung
   FROM karyawan k
@@ -147,7 +164,7 @@ function susunHarian(k, presensi, shift, { awal, akhir }, hariIni) {
   const sPeta = new Map(shift.map((s) => [s.tanggal, s]));
   const tanggal = new Set(pPeta.keys());
   const batas = akhir <= hariIni ? akhir : geserTanggal(hariIni, 1);
-  for (let t = k.mulai_hitung > awal ? k.mulai_hitung : awal; t < batas; t = geserTanggal(t, 1)) tanggal.add(t);
+  if (k.wajib_hadir) for (let t = k.mulai_hitung > awal ? k.mulai_hitung : awal; t < batas; t = geserTanggal(t, 1)) tanggal.add(t);
   const harian = [...tanggal].sort().map((t) => {
     const p = pPeta.get(t);
     if (p) return { ...formatBaris(p), status: statusPresensi(p) };
@@ -203,11 +220,14 @@ async function susunRekap(rentang, id = null) {
 }
 
 class RekapPresensiController {
-  // GET /presensi/rekap?bulan=YYYY-MM — semua karyawan, termasuk yang belum ada presensi
+  // GET /presensi/rekap?bulan=YYYY-MM — semua kasir/staff aktif (termasuk yang belum ada presensi),
+  // ditambah karyawan nonaktif/admin yang punya presensi di bulan itu.
   static async rekap(req, res, next) {
     try {
       const bulan = req.query.bulan || bagianWib(waktu.sekarang()).tanggal.slice(0, 7);
-      const karyawan = (await susunRekap(rentangBulan(bulan))).map(({ harian, ...k }) => k);
+      const karyawan = (await susunRekap(rentangBulan(bulan)))
+        .filter((k) => k.wajib_hadir || k.hadir > 0)
+        .map(({ harian, wajib_hadir, ...k }) => k);
       res.status(200).json({ bulan, aturan: ATURAN, karyawan });
     } catch (error) {
       next(error);
