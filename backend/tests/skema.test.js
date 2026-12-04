@@ -2,7 +2,7 @@ const { sequelize, Transaksi, DetailTransaksi, User } = require("../models");
 afterAll(() => sequelize.close());
 
 const TABEL = ["karyawan","pelanggan","presensi","bahan_baku","resep","riwayat_stok","transaksi","detail_transaksi",
-  "pembayaran","reward","penukaran_poin","riwayat_poin","event","prediksi_menu","hasil_forecasting","forecast_bahan","jadwal_shift","pengaturan"];
+  "pembayaran","reward","penukaran_poin","riwayat_poin","event","prediksi_menu","hasil_forecasting","forecast_bahan","jadwal_shift","pengaturan","evaluasi_model"];
 
 test("semua tabel ERD ada", async () => {
   const [rows] = await sequelize.query(`SELECT table_name AS nama FROM information_schema.tables WHERE table_schema='public'`);

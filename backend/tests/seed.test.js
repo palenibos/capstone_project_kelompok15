@@ -7,7 +7,7 @@ test("jumlah data master", async () => {
   expect(await hitung(`SELECT count(*) n FROM pelanggan`)).toBe(5);
   expect(await hitung(`SELECT count(*) n FROM bahan_baku`)).toBe(10);
   expect(await hitung(`SELECT count(*) n FROM reward`)).toBe(4);
-  expect(await hitung(`SELECT count(*) n FROM event`)).toBe(4);
+  expect(await hitung(`SELECT count(*) n FROM event`)).toBe(8);
   expect(await hitung(`SELECT count(*) n FROM riwayat_stok WHERE jenis_perubahan='masuk'`)).toBe(10);
 });
 

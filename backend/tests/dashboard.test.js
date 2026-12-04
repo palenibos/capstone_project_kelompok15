@@ -16,6 +16,7 @@ afterAll(async () => {
   await q(`DELETE FROM forecast_bahan`);
   await q(`DELETE FROM hasil_forecasting`);
   await q(`DELETE FROM prediksi_menu`);
+  await q(`DELETE FROM evaluasi_model`);
   await sequelize.close();
 });
 
@@ -76,6 +77,7 @@ test("tanpa data analitik: prediksi, forecasting, kebutuhan bahan kosong", async
   expect(res.body.prediksi_menu).toEqual({ diperbarui: null, items: [] });
   expect(res.body.forecasting).toEqual([]);
   expect(res.body.kebutuhan_bahan).toEqual([]);
+  expect(res.body.evaluasi_model).toEqual({ diperbarui: null, items: [] });
 });
 
 test("rekap presensi & denda bulan ini sesuai tabel presensi", async () => {
@@ -107,4 +109,19 @@ test("bila ada hasil analitik, dashboard menampilkannya", async () => {
   expect(pandan).toMatchObject({ kebutuhan: 700, stok_saat_ini: 400, status: "restok" });
   const susu = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Susu Segar");
   expect(susu.status).toBe("cukup");
+});
+
+test("evaluasi model terbaru (MAE, RMSE, MAPE) ikut tampil di dashboard", async () => {
+  const sisip = (waktu, model, mae, mape) =>
+    q(`INSERT INTO evaluasi_model(model, algoritma, mae, rmse, mape, jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada, "createdAt", "updatedAt")
+       VALUES (:model, 'Random Forest', :mae, :mae * 1.3, :mape, 72, 18, '2026-09-01', '2026-11-30', :waktu, now(), now())`, { waktu, model, mae, mape });
+  await sisip("2026-12-01T16:30:00Z", "forecast_transaksi", 99, 50);
+  await sisip("2026-12-02T16:30:00Z", "prediksi_menu", 2.5, null);
+  await sisip("2026-12-02T16:30:00Z", "forecast_transaksi", 9.25, 7.4);
+  const { evaluasi_model } = (await request(app).get("/dashboard").set(auth(admin))).body;
+  expect(new Date(evaluasi_model.diperbarui).toISOString()).toBe("2026-12-02T16:30:00.000Z");
+  expect(evaluasi_model.items).toEqual([
+    { model: "prediksi_menu", algoritma: "Random Forest", mae: 2.5, rmse: 3.25, mape: null, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
+    { model: "forecast_transaksi", algoritma: "Random Forest", mae: 9.25, rmse: 12.03, mape: 7.4, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
+  ]);
 });

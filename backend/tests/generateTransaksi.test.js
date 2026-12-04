@@ -32,13 +32,13 @@ test("angka setiap transaksi konsisten", () => {
   }
 });
 
-test("jumlah per hari 100-150 (hingga ×1,25 akhir pekan dan ×1,4 event: maks 263), jam 08-22 WIB, no urut", () => {
+test("jumlah per hari 100-150 (hingga ×1,25 akhir pekan, ×1,4 event, ×1,15 gajian: maks 302), jam 08-22 WIB, no urut", () => {
   const { transaksi } = generateTransaksi(dasar);
   const lalu = transaksi.filter((t) => tglWib(t.tanggal_waktu) < "2026-11-23");
   const perHari = {};
   for (const t of lalu) perHari[tglWib(t.tanggal_waktu)] = (perHari[tglWib(t.tanggal_waktu)] || 0) + 1;
   expect(Object.keys(perHari)).toHaveLength(13);
-  for (const n of Object.values(perHari)) { expect(n).toBeGreaterThanOrEqual(100); expect(n).toBeLessThanOrEqual(263); }
+  for (const n of Object.values(perHari)) { expect(n).toBeGreaterThanOrEqual(100); expect(n).toBeLessThanOrEqual(302); }
   for (const t of transaksi) { expect(jamWib(t.tanggal_waktu)).toBeGreaterThanOrEqual(8); expect(jamWib(t.tanggal_waktu)).toBeLessThan(22); }
   expect(transaksi[0].no_transaksi).toBe("TRX-0001");
   expect(transaksi.map((t) => t.id_transaksi)).toEqual(transaksi.map((_, i) => i + 1));
@@ -64,4 +64,14 @@ test("dijalankan 23.30 WIB: tidak ada transaksi selesai pada/setelah 22.00", () 
   const { transaksi } = generateTransaksi({ ...dasar, acuan: new Date("2026-11-23T16:30:00Z") });
   const selesai = transaksi.filter((t) => t.status_pesanan === "selesai");
   expect(selesai.every((t) => jamWib(t.tanggal_waktu) < 22)).toBe(true);
+});
+
+test("masa gajian (tanggal 25-27 dan 1-3) lebih ramai: minimal 115 transaksi", () => {
+  // 21 Nov - 4 Des 2026 mencakup 25-27 Nov dan 1-3 Des
+  const { transaksi } = generateTransaksi({ ...dasar, acuan: new Date("2026-12-04T15:30:00Z"), tanggalEvent: [] });
+  const perHari = {};
+  for (const t of transaksi) if (t.status_pesanan === "selesai") perHari[tglWib(t.tanggal_waktu)] = (perHari[tglWib(t.tanggal_waktu)] || 0) + 1;
+  const gajian = ["2026-11-25", "2026-11-26", "2026-11-27", "2026-12-01", "2026-12-02", "2026-12-03"];
+  for (const t of gajian) expect(perHari[t]).toBeGreaterThanOrEqual(115);
+  expect(generateTransaksi.TANGGAL_GAJIAN).toEqual(new Set([25, 26, 27, 1, 2, 3]));
 });

@@ -13,6 +13,9 @@ module.exports = function errorHandler(error, req, res, next) {
     return res.status(status).json({ message: error.message || pesanBawaan });
   }
 
+  // Service analitik (Python) membawa status sendiri: 4xx diteruskan, 502/503/504 bila service bermasalah.
+  if (error.name === "LayananAnalitik") return res.status(error.status).json({ message: error.message });
+
   switch (error.name) {
     case "SequelizeValidationError":
     case "SequelizeUniqueConstraintError":

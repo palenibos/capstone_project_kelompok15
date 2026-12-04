@@ -22,7 +22,7 @@ class DashboardController {
       const awalMinggu = geser(tanggal, -6);
       const awalBulan = `${tanggal.slice(0, 8)}01`;
 
-      const [harian, terlaris, prediksi, presensi, forecasting, kebutuhan] = await Promise.all([
+      const [harian, terlaris, prediksi, presensi, forecasting, kebutuhan, evaluasi] = await Promise.all([
         pilih(
           `SELECT to_char(g::date, 'YYYY-MM-DD') AS tanggal,
                   coalesce(sum(t.total), 0)::bigint AS pendapatan, count(t.id_transaksi)::int AS transaksi
@@ -81,6 +81,13 @@ class DashboardController {
            GROUP BY b.id_bahan ORDER BY b.nama_bahan`,
           { tanggal }
         ),
+        pilih(
+          `SELECT model, algoritma, mae::float AS mae, rmse::float AS rmse, mape::float AS mape, jumlah_latih, jumlah_uji,
+                  to_char(data_mulai, 'YYYY-MM-DD') AS data_mulai, to_char(data_selesai, 'YYYY-MM-DD') AS data_selesai, dibuat_pada
+           FROM evaluasi_model
+           WHERE dibuat_pada = (SELECT max(dibuat_pada) FROM evaluasi_model)
+           ORDER BY id_evaluasi`
+        ),
       ]);
 
       const perHari = harian.map((h) => {
@@ -108,6 +115,10 @@ class DashboardController {
         },
         rekap_presensi: presensi.map(({ terlambat_hari_ini, ...p }) => p),
         forecasting: forecasting.map((f) => ({ tanggal: f.tanggal, perkiraan_transaksi: f.perkiraan_transaksi, perkiraan_pendapatan: Number(f.perkiraan_pendapatan), event: f.event })),
+        evaluasi_model: {
+          diperbarui: evaluasi[0]?.dibuat_pada || null,
+          items: evaluasi.map(({ dibuat_pada, ...e }) => e),
+        },
         kebutuhan_bahan: kebutuhan.map((b) => {
           const butuh = Number(b.kebutuhan);
           const stok = Number(b.stok_saat_ini);
