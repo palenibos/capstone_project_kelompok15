@@ -2,7 +2,7 @@ const { Op } = require("sequelize");
 const { Event } = require("../../models");
 const { tanggalValid } = require("../../helpers/presensi");
 
-// Jenis event dipakai model forecasting sebagai penanda hari ramai.
+// Model forecasting memakai ada/tidaknya event pada suatu hari (belum membedakan jenisnya); jenis untuk informasi admin.
 const JENIS = ["Live Music", "Promo", "Guest Star", "Hari Libur", "Lainnya"];
 
 const salah = (message) => ({ name: "BadRequest", message });

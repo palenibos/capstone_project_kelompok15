@@ -30,7 +30,6 @@ test("format tanggal salah → 400", async () => {
 });
 
 test("ringkasan hari ini hanya menghitung transaksi yang sudah dibayar", async () => {
-  const hariIni = tanggalWib(0);
   const kemarin = tanggalWib(-1);
   const res = await request(app).get(`/dashboard?tanggal=${kemarin}`).set(auth(admin));
   expect(res.status).toBe(200);
@@ -42,11 +41,14 @@ test("ringkasan hari ini hanya menghitung transaksi yang sudah dibayar", async (
   expect(res.body.ringkasan.rata_rata.nilai).toBe(Math.round(harap.p / harap.n));
   expect(res.body.ringkasan.pendapatan.persen).toBeCloseTo(((harap.p - sebelum.p) / sebelum.p) * 100, 1);
 
-  const [[pending]] = [await q(`SELECT count(*)::int AS n FROM transaksi WHERE status_pesanan='menunggu_pembayaran' AND ${TGL} = :t`, { t: hariIni })];
-  expect(pending.n).toBeGreaterThan(0);
-  const hari = (await request(app).get(`/dashboard?tanggal=${hariIni}`).set(auth(admin))).body;
-  const [[dibayarHariIni]] = [await q(`SELECT count(*)::int AS n FROM transaksi WHERE ${DIBAYAR} AND ${TGL} = :t`, { t: hariIni })];
-  expect(hari.ringkasan.transaksi.nilai).toBe(dibayarHariIni.n);
+  // Pesanan menunggu pembayaran dibuat beberapa menit sebelum seed dijalankan; tanggalnya diambil dari
+  // data (bukan jam sekarang) agar tes tidak gagal bila seed berjalan tepat setelah tengah malam.
+  const [[pending]] = [await q(`SELECT to_char(max(${TGL}), 'YYYY-MM-DD') AS tgl FROM transaksi WHERE status_pesanan='menunggu_pembayaran'`)];
+  expect(pending.tgl).not.toBeNull();
+  const hari = (await request(app).get(`/dashboard?tanggal=${pending.tgl}`).set(auth(admin))).body;
+  const [[hitung]] = [await q(`SELECT count(*) FILTER (WHERE ${DIBAYAR})::int AS dibayar, count(*)::int AS semua FROM transaksi WHERE ${TGL} = :t`, { t: pending.tgl })];
+  expect(hari.ringkasan.transaksi.nilai).toBe(hitung.dibayar);
+  expect(hitung.semua).toBeGreaterThan(hitung.dibayar);
 });
 
 test("penjualan 7 hari terakhir dengan penanda akhir pekan", async () => {
@@ -64,12 +66,25 @@ test("penjualan 7 hari terakhir dengan penanda akhir pekan", async () => {
 });
 
 test("5 menu terlaris bulan berjalan, urut dari terbanyak", async () => {
-  const res = await request(app).get("/dashboard").set(auth(admin));
+  // Memakai kemarin (sudah lengkap) agar tes tidak bergantung jam: pagi tanggal 1 belum ada penjualan bulan ini.
+  const t = tanggalWib(-1);
+  const res = await request(app).get(`/dashboard?tanggal=${t}`).set(auth(admin));
   const m = res.body.menu_terlaris;
-  expect(m).toHaveLength(5);
-  expect(m[0].name).toBe("Kopi Susu Gula Aren");
+  const harap = await q(
+    `SELECT c.name, sum(d.jumlah)::int AS terjual FROM detail_transaksi d
+     JOIN transaksi t ON t.id_transaksi = d.id_transaksi JOIN "Cuisines" c ON c.id = d.id_menu
+     WHERE ${DIBAYAR} AND ${TGL} BETWEEN :awal AND :t GROUP BY c.id ORDER BY terjual DESC, c.id LIMIT 5`,
+    { awal: `${t.slice(0, 8)}01`, t }
+  );
+  expect(harap.length).toBeGreaterThan(0);
+  expect(m.map((x) => [x.name, x.terjual])).toEqual(harap.map((h) => [h.name, h.terjual]));
   for (let i = 1; i < m.length; i++) expect(m[i - 1].terjual).toBeGreaterThanOrEqual(m[i].terjual);
   expect(m[0].pendapatan).toBeGreaterThan(0);
+});
+
+test("tanggal yang tidak ada di kalender → 400", async () => {
+  const res = await request(app).get("/dashboard?tanggal=2026-02-30").set(auth(admin));
+  expect([res.status, res.body.message]).toEqual([400, "Format tanggal harus YYYY-MM-DD"]);
 });
 
 test("tanpa data analitik: prediksi, forecasting, kebutuhan bahan kosong", async () => {

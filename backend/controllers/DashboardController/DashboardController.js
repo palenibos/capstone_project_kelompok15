@@ -1,6 +1,7 @@
 const { sequelize } = require("../../models");
 const tanggalWib = require("../../helpers/tanggalWib");
 const { DIBAYAR, TANGGAL, persen } = require("../../helpers/penjualan");
+const { tanggalValid } = require("../../helpers/presensi");
 
 const pilih = (sql, replacements) => sequelize.query(sql, { replacements, type: sequelize.QueryTypes.SELECT });
 
@@ -15,7 +16,7 @@ class DashboardController {
   static async ringkasan(req, res, next) {
     try {
       const tanggal = req.query.tanggal || tanggalWib(0);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || Number.isNaN(Date.parse(`${tanggal}T00:00:00Z`))) {
+      if (!tanggalValid(tanggal)) {
         throw { name: "BadRequest", message: "Format tanggal harus YYYY-MM-DD" };
       }
       const kemarin = geser(tanggal, -1);
