@@ -167,7 +167,8 @@ class PenggunaController {
 
         const roleLama = user.role;
         await user.update({ role }, { transaction });
-        await pastikanKaryawan(user, role, {}, transaction);
+        // Jabatan lama (mis. "Kasir") tidak cocok lagi: pakai jabatan bawaan role baru.
+        await pastikanKaryawan(user, role, { jabatan: JABATAN_BAWAAN[role] }, transaction);
         await RiwayatRole.create(
           { id_pengguna: user.id, role_lama: roleLama, role_baru: role, diubah_oleh: req.user.id, waktu: new Date() },
           { transaction }

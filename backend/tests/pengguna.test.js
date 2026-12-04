@@ -137,7 +137,10 @@ describe("PATCH /users/:id/role", () => {
     const riwayat = (await request(app).get("/riwayat-role").set(auth(admin))).body;
     expect(riwayat[0]).toMatchObject({ id_pengguna: id, role_lama: "kasir", role_baru: "staff_operasional", diubahOleh: "Admin Kafe" });
     expect(new Date(riwayat[0].waktu).getTime()).toBeGreaterThan(Date.now() - 60000);
-    await request(app).patch(`/users/${id}/role`).set(auth(admin)).send({ role: "kasir" });
+    // Jabatan ikut role baru (admin masih bisa mengubahnya lewat Kelola Pengguna).
+    expect(res.body.jabatan).toBe("Staff Operasional");
+    const balik = await request(app).patch(`/users/${id}/role`).set(auth(admin)).send({ role: "kasir" });
+    expect(balik.body.jabatan).toBe("Kasir");
   });
 
   test("role baru langsung berlaku untuk token yang sudah ada", async () => {
