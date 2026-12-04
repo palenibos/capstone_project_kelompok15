@@ -1,8 +1,8 @@
-"""Fitur model: kalender (hari, akhir pekan, tanggal gajian), penanda event, serta lag dan
-rata-rata bergerak porsi menu.
+"""Fitur model: kalender (hari, akhir pekan, tanggal gajian), penanda event, serta riwayat porsi menu.
 
-Fitur porsi menu hanya memakai data minimal 7 hari sebelum tanggal target, sehingga
-prediksi 7 hari ke depan memakai data nyata (bukan hasil prediksi) sejauh mungkin.
+Riwayat porsi menu diambil dari tiga jendela yang tidak tumpang tindih: hari ke-7, rata-rata hari
+ke-8 s.d. 14, dan rata-rata hari ke-15 s.d. 35 sebelum tanggal target. Semuanya minimal 7 hari
+sebelum target, sehingga prediksi 7 hari ke depan memakai data nyata (bukan hasil prediksi).
 """
 import pandas as pd
 
@@ -11,7 +11,8 @@ TANGGAL_GAJIAN = (25, 26, 27, 1, 2, 3)
 
 KOLOM_FORECAST = ["hari", "akhir_pekan", "tanggal", "gajian", "event"]
 HARI_DUMMY = [f"hari_{i}" for i in range(1, 7)]  # Senin (0) sebagai pembanding
-KOLOM_MENU = ["lag_7", "lag_14", "rata_7", "rata_28", "harga", "akhir_pekan", "gajian", "event", *HARI_DUMMY]
+KOLOM_PORSI = ["lag_7", "rata_8_14", "rata_15_35"]  # riwayat penjualan menu; koefisiennya dibatasi >= 0
+KOLOM_MENU = [*KOLOM_PORSI, "harga", "akhir_pekan", "gajian", "event", *HARI_DUMMY]
 
 
 def fitur_kalender(tanggal, tanggal_event=()) -> pd.DataFrame:
@@ -31,12 +32,10 @@ def fitur_kalender(tanggal, tanggal_event=()) -> pd.DataFrame:
 
 def fitur_porsi(pivot: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """pivot: indeks tanggal harian, kolom id_menu, isi porsi. Hasil: satu tabel per fitur."""
-    geser = pivot.shift(7)
     return {
-        "lag_7": geser,
-        "lag_14": pivot.shift(14),
-        "rata_7": geser.rolling(7).mean(),
-        "rata_28": geser.rolling(28).mean(),
+        "lag_7": pivot.shift(7),
+        "rata_8_14": pivot.shift(8).rolling(7).mean(),
+        "rata_15_35": pivot.shift(15).rolling(21).mean(),
     }
 
 

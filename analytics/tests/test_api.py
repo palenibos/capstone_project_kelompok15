@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app import data as basis
 from app import main
@@ -86,3 +86,14 @@ def test_metrics(monkeypatch):
     isi = {"dibuat_pada": DIBUAT.isoformat(), "model": [{"model": "forecast_transaksi", "mae": 9.1, "rmse": 11.2, "mape": 6.8}]}
     monkeypatch.setattr(basis, "evaluasi_terbaru", lambda eng: isi)
     assert klien.get("/metrics").json() == isi
+
+
+def test_run_galat_database_lain_diberi_pesan(monkeypatch):
+    def gagal(*_):
+        raise ProgrammingError("SELECT 1", {}, Exception('relation "evaluasi_model" does not exist'))
+
+    monkeypatch.setattr(basis, "engine", lambda: None)
+    monkeypatch.setattr(basis, "muat", gagal)
+    res = klien.post("/run", json={})
+    assert res.status_code == 500
+    assert "migrasi" in res.json()["detail"]

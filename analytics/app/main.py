@@ -9,7 +9,7 @@ from datetime import date
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from . import data as basis
 from .konfigurasi import hari_ini_wib
@@ -20,7 +20,9 @@ _sedang_jalan = threading.Lock()
 
 
 class PermintaanRun(BaseModel):
-    hari_ini: date | None = Field(None, description="Tanggal acuan (default hari ini WIB). Data dipakai sampai kemarin.")
+    hari_ini: date | None = Field(
+        None, description="Hari pertama yang diprediksi (default hari ini WIB). Data dipakai sampai sehari sebelumnya."
+    )
     hari_forecast: int = Field(30, ge=7, le=30, description="Lama forecasting penjualan (7-30 hari)")
 
 
@@ -42,6 +44,10 @@ def run(permintaan: PermintaanRun | None = None):
         raise HTTPException(422, str(e)) from e
     except OperationalError as e:
         raise HTTPException(503, "Database tidak dapat dihubungi. Periksa koneksi PostgreSQL di backend/.env") from e
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            500, "Gagal membaca atau menyimpan data analitik. Pastikan migrasi backend sudah dijalankan (npx sequelize-cli db:migrate)."
+        ) from e
     finally:
         _sedang_jalan.release()
     return {
