@@ -1,4 +1,5 @@
-// Pembaruan model analitik otomatis tiap malam (setelah kafe tutup pukul 22.00 WIB).
+// Pembaruan model analitik otomatis tiap malam (setelah kafe tutup pukul 22.00 WIB), sehingga
+// penjualan hari itu ikut dipakai dan prediksi dimulai besok (lihat permintaanRun di helpers/analitik.js).
 const cron = require("node-cron");
 const { jalankanAnalitik } = require("../helpers/analitik");
 

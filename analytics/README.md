@@ -34,7 +34,7 @@ Service berjalan di http://localhost:8000 dan dokumentasi interaktifnya ada di h
 
 | Metode | Path | Fungsi |
 |---|---|---|
-| `POST` | `/run` | Melatih ulang kedua model, mengevaluasi, lalu menyimpan prediksi, forecasting, kebutuhan bahan, dan evaluasi. Body opsional: `{"hari_ini": "YYYY-MM-DD", "hari_forecast": 30}` |
+| `POST` | `/run` | Melatih ulang kedua model, mengevaluasi, lalu menyimpan prediksi, forecasting, kebutuhan bahan, dan evaluasi. Body opsional: `{"hari_ini": "YYYY-MM-DD", "hari_forecast": 30}`. `hari_ini` = hari pertama yang diprediksi; data dipakai sampai sehari sebelumnya. Respons memuat MAE, RMSE, MAPE, dan `mape_pembanding` tiap model |
 | `GET` | `/metrics` | MAE, RMSE, dan MAPE dari run terakhir (untuk Bab Pengujian) |
 | `GET` | `/health` | Cek service hidup |
 
@@ -53,7 +53,7 @@ Pengaturannya di `backend/.env`:
 
 ## Cara kerja model
 
-Data yang dipakai hanya transaksi yang sudah dibayar (status diproses, siap diambil, selesai), dikelompokkan per tanggal WIB. Definisi ini sama dengan dashboard dan laporan. Hari ini tidak ikut dipakai karena belum selesai; data dipakai sampai kemarin.
+Data yang dipakai hanya transaksi yang sudah dibayar (status diproses, siap diambil, selesai), dikelompokkan per tanggal WIB. Definisi ini sama dengan dashboard dan laporan. Hari ini tidak ikut dipakai karena belum selesai: data dipakai sampai kemarin dan prediksi dimulai hari ini, sehingga jarak prediksi sama dengan saat evaluasi (hari pertama = 1 hari setelah data terakhir). Pembaruan otomatis malam berjalan setelah kafe tutup (22.00 WIB), jadi backend mengirim tanggal besok sebagai `hari_ini`: penjualan hari itu ikut dipakai dan prediksi dimulai besok.
 
 Data transaksi asli kafe tidak boleh disebarluaskan, jadi database contoh diisi dari dataset publik **Coffee Shop Sales** (Maven Roasters, juga tersedia di Kaggle): 181 hari transaksi satu cabang, dipetakan ke menu Kosan Mantan. Cara impornya dijelaskan di [`backend/data/kaggle/README.md`](../backend/data/kaggle/README.md). Service ini tidak membedakan sumbernya; ia membaca tabel transaksi apa pun isinya.
 
@@ -63,13 +63,18 @@ Target: porsi terjual per menu per hari.
 
 | Fitur | Keterangan |
 |---|---|
-| `lag_7`, `lag_14` | Porsi menu itu 7 dan 14 hari sebelumnya (lag mingguan) |
-| `rata_7`, `rata_28` | Rata-rata bergerak 7 dan 28 hari, dihitung sampai 7 hari sebelum tanggal target |
+| `lag_7` | Porsi menu itu 7 hari sebelumnya (hari yang sama minggu lalu) |
+| `rata_8_14` | Rata-rata porsi hari ke-8 sampai ke-14 sebelum tanggal target |
+| `rata_15_35` | Rata-rata porsi hari ke-15 sampai ke-35 sebelum tanggal target |
 | `hari_1` … `hari_6` | Hari dalam minggu (one-hot, Senin sebagai pembanding) |
 | `harga` | Harga menu |
 | `akhir_pekan`, `gajian`, `event` | Penanda kalender dan event |
 
-Semua fitur porsi memakai data minimal 7 hari sebelum tanggal target. Prediksi dibuat hari demi hari untuk besok sampai 7 hari ke depan, lalu dijumlahkan per menu.
+Semua fitur porsi memakai data minimal 7 hari sebelum tanggal target, dan ketiga jendelanya tidak tumpang tindih. Prediksi dibuat hari demi hari untuk 7 hari mulai `hari_ini`, lalu dijumlahkan per menu.
+
+Koefisien ketiga fitur porsi dibatasi tidak negatif (`LinearRegression(positive=True)`; fitur lain tetap boleh bertanda apa saja). Tanpa batasan ini, fitur riwayat yang saling berkorelasi bisa mendapat koefisien negatif: pada data uji buatan, menu yang penjualan minggu lalunya naik dua kali lipat justru diprediksi turun dari 400 ke 224 porsi. Dengan batasan, prediksi selalu ikut naik (diuji di `test_prediksi_menu_tidak_turun_saat_penjualan_minggu_lalu_naik`), dan MAPE pada data Coffee Shop Sales hampir sama (10,40% sebelum, 10,58% sesudah).
+
+Semua menu ikut diprediksi, termasuk yang sedang tidak tersedia karena bahannya habis, agar bahan itu tetap muncul di daftar kebutuhan restok.
 
 Karena yang ditampilkan adalah porsi 7 hari ke depan, galatnya diukur pada **total porsi 7 hari per menu**: hari uji dibagi per 7 hari, lalu total prediksi tiap menu dibandingkan dengan total aslinya.
 
@@ -77,7 +82,21 @@ Karena yang ditampilkan adalah porsi 7 hari ke depan, galatnya diukur pada **tot
 
 Dua model `RandomForestRegressor` (300 pohon), satu untuk jumlah transaksi dan satu untuk pendapatan harian.
 
-Random Forest hanya bisa menebak nilai di dalam rentang data latih, sehingga tidak bisa mengikuti penjualan yang terus naik. Karena itu model tidak menebak angka penjualan secara langsung, melainkan **rasio** penjualan hari itu terhadap rata-rata 28 hari sebelumnya. Hasil perkiraan = rasio × rata-rata 28 hari terakhir data. Pada data Coffee Shop Sales yang naik dari ±110 ke ±231 transaksi per hari, cara ini menurunkan MAPE dari ±39% (menebak angka langsung) menjadi ±8%.
+Random Forest hanya bisa menebak nilai di dalam rentang data latih, sehingga tidak bisa mengikuti penjualan yang terus naik. Karena itu model tidak menebak angka penjualan secara langsung, melainkan **rasio** penjualan hari itu terhadap rata-rata 28 hari sebelumnya. Hasil perkiraan = rasio × rata-rata 28 hari terakhir data. Perkiraan jadi berangkat dari level penjualan terbaru, bukan rata-rata seluruh data. Tren tidak diteruskan: selama 30 hari ke depan perkiraan tetap di sekitar level itu (lihat Batasan).
+
+Pengaruh tiap pilihan desain pada data Coffee Shop Sales (forecasting transaksi / pendapatan, MAPE data uji):
+
+| Varian | MAPE transaksi | MAPE pendapatan |
+|---|---|---|
+| Pembanding: rata-rata 28 hari terakhir data latih | 14,33% | 14,28% |
+| Random Forest menebak angka penjualan langsung | 37,55% | 37,95% |
+| Rasio terhadap rata-rata 28 hari, tanpa fitur `tanggal` | 12,47% | 13,02% |
+| Rasio terhadap rata-rata 28 hari, dengan fitur `tanggal` (dipakai) | 8,48% | 8,13% |
+
+Dua catatan untuk penulisan laporan:
+
+- **Sebagian besar keunggulan atas pembanding datang dari fitur `tanggal`.** Fitur ini paling penting di model (importance ±0,80, `hari` ±0,16, lainnya < 0,02). Dataset Coffee Shop Sales naik tajam setiap ganti bulan (rata-rata harian Januari–Juni ±110, 115, 133, 165, 207, 230), dan pergeseran tanggal saat impor membuat lonjakan itu jatuh di tanggal yang sama tiap bulan. Model mempelajari pola dataset ini, bukan pola gajian yang umum. Fitur `gajian` tetap ada untuk efek gajian.
+- **Pilihan desain rasio dibuat dengan melihat data uji yang sama** dengan angka yang dilaporkan. Untuk pengujian yang lebih ketat, pilih desain pada jendela validasi terpisah (misalnya 20% sebelum data uji), lalu laporkan data uji sekali saja.
 
 | Fitur | Keterangan |
 |---|---|
@@ -97,11 +116,14 @@ Pengujian forecasting meniru pemakaian sebenarnya: seluruh hari uji ditebak seka
 
 ### Hasil pada data Coffee Shop Sales
 
-Data 180 hari (hari ke-181 adalah hari ini dan tidak dipakai). Sebagai pembanding dipakai metode paling sederhana: menebak setiap hari sama dengan rata-rata 28 hari terakhir data latih.
+Data 180 hari (hari ke-181 adalah hari ini dan tidak dipakai). Sebagai pembanding dipakai metode paling sederhana, dihitung di kode dan dikirim sebagai `mape_pembanding`:
+
+- Forecasting: setiap hari uji ditebak sama dengan rata-rata 28 hari terakhir data latih.
+- Prediksi menu: total 7 hari tiap menu ditebak = 7 × rata-rata porsi 28 hari sebelum blok 7 hari itu dimulai (informasi yang sama dengan yang dipakai model).
 
 | Model | Data uji | MAE | RMSE | MAPE | MAPE pembanding |
 |---|---|---|---|---|---|
-| Prediksi menu (Regresi Linear) | 28 hari, total 7 hari per menu | 31,17 porsi | 43,19 porsi | 10,40% | 12,59% |
+| Prediksi menu (Regresi Linear) | 28 hari, total 7 hari per menu | 31,93 porsi | 44,02 porsi | 10,58% | 12,95% |
 | Forecasting transaksi (Random Forest) | 36 hari | 18,46 transaksi | 22,31 transaksi | 8,48% | 14,33% |
 | Forecasting pendapatan (Random Forest) | 36 hari | Rp741.415 | Rp909.574 | 8,13% | 14,28% |
 
@@ -119,7 +141,12 @@ Tes memakai data buatan dengan pola yang diketahui (akhir pekan, gajian, event, 
 
 - **Data uji bukan data asli kafe.** Model diuji dengan dataset publik Coffee Shop Sales (kedai kopi fiktif di New York, Januari–Juni 2023). Produknya dipetakan ke 8 menu Kosan Mantan, harganya diganti harga menu Kosan Mantan, dan tanggalnya digeser. Hasil evaluasi menunjukkan kemampuan model pada pola penjualan kedai kopi, belum pada data Kosan Mantan sendiri. Setelah aplikasi dipakai dan transaksi asli terkumpul minimal 10 minggu, tombol Perbarui akan melatih dan menguji ulang model dengan data itu.
 - **Dataset tidak memuat event, gajian, atau metode pembayaran.** Hari event contoh di seeder tidak punya pengaruh nyata di data ini, jadi model belajar bahwa pengaruh event kecil. Kasir, pelanggan, jenis pesanan, dan metode pembayaran diisi acak.
-- **Data contoh berhenti di hari `db:reset`.** Bila beberapa hari berlalu tanpa transaksi baru, hari-hari kosong itu ikut dilatih dan perkiraan turun. Jalankan `npm --prefix backend run db:reset` lagi sebelum demo.
-- **Minimal 70 hari data.** 34 hari pertama habis untuk fitur lag dan rata-rata 28 hari; sisanya dibagi 80/20 dengan minimal 7 hari uji.
-- **Tren diperkirakan tetap.** Forecasting membawa kecepatan naik/turun yang terlihat di data latih (lewat rasio terhadap rata-rata 28 hari), tetapi tidak bisa menebak titik balik, misalnya penjualan yang tiba-tiba berhenti naik.
+- **Data contoh berhenti di hari `db:reset`.** Model memakai data sampai hari terakhir yang ada transaksinya, jadi hari-hari kosong setelahnya tidak ikut dilatih. Namun prediksi tetap dimulai dari `hari_ini`, sehingga makin lama jaraknya dari data terakhir. Jalankan `npm --prefix backend run db:reset` lagi sebelum demo.
+- **Hari tutup dihitung penjualan 0.** Hari tanpa transaksi di tengah data dianggap 0, jadi libur panjang (misalnya Lebaran) menurunkan rata-rata 28 hari dan membuat perkiraan beberapa minggu berikutnya terlalu rendah. Dalam simulasi reviewer, tutup 3 hari menurunkan perkiraan transaksi ±10% dan total menu 7 hari ±22%.
+- **Minimal 70 hari data.** 35 hari pertama habis untuk fitur riwayat porsi menu; sisanya dibagi 80/20 dengan minimal 7 hari uji.
+- **Tren tidak diteruskan.** Forecasting berangkat dari rata-rata 28 hari terakhir dan tetap di level itu. Pada penjualan yang terus naik (atau turun), perkiraan makin meleset untuk tanggal yang makin jauh.
+- **Fitur `tanggal` mempelajari pola dataset contoh** (lihat tabel varian di atas). Pada data asli kafe, bandingkan lagi hasil dengan dan tanpa fitur ini.
+- **Menu baru diprediksi terlalu rendah** selama ±5 minggu pertama, karena riwayatnya masih nol. Fitur `harga` juga tidak menggambarkan pengaruh perubahan harga: di data contoh harga setiap menu tetap, jadi koefisiennya hanya membedakan antar menu.
+- **Angka bisa berbeda sedikit antar versi pustaka** (misalnya scikit-learn 1.5.2 memberi MAPE transaksi 8,47% dan 1.9.1 memberi 8,48%). Catat versi pustaka saat mengambil angka untuk laporan.
+- **Satu proses saja.** Penanda "sedang diperbarui" hanya berlaku dalam satu proses; jalankan uvicorn tanpa `--workers` lebih dari 1.
 - **Event baru berpengaruh setelah ada contohnya.** Pengaruh event dipelajari dari event yang sudah lewat; jenis event belum dibedakan.

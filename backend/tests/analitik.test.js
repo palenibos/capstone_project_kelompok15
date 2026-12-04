@@ -2,16 +2,23 @@ const http = require("http");
 const { app, request, tokenUntuk, auth } = require("./helpers");
 const { sequelize } = require("../models");
 const { perbaruiMalam, jadwalkanAnalitik } = require("../jobs/analitikMalam");
+const { permintaanRun } = require("../helpers/analitik");
+const waktu = require("../helpers/waktu");
 
 // Service analitik palsu: menggantikan service Python agar tes backend tidak bergantung padanya.
-let admin, kasir, server, balas, diterima;
+let admin, kasir, server, balas, diterima, badan;
 
 beforeAll(async () => {
   admin = await tokenUntuk("admin@kosanmantan.id");
   kasir = await tokenUntuk("andi@kosanmantan.id");
   server = http.createServer((req, res) => {
-    diterima.push(`${req.method} ${req.url}`);
-    balas(req, res);
+    let isi = "";
+    req.on("data", (c) => (isi += c));
+    req.on("end", () => {
+      diterima.push(`${req.method} ${req.url}`);
+      badan.push(isi);
+      balas(req, res);
+    });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   process.env.ANALYTICS_URL = `http://127.0.0.1:${server.address().port}/`;
@@ -19,10 +26,12 @@ beforeAll(async () => {
 
 beforeEach(() => {
   diterima = [];
+  badan = [];
   delete process.env.ANALYTICS_TIMEOUT_MS;
 });
 
 afterAll(async () => {
+  waktu.atur(null);
   delete process.env.ANALYTICS_URL;
   await new Promise((r) => server.close(r));
   await sequelize.close();
@@ -113,5 +122,24 @@ describe("pembaruan otomatis tiap malam", () => {
     expect(jadwalkanAnalitik("off", log)).toBeNull();
     expect(jadwalkanAnalitik("tiap malam", log)).toBeNull();
     expect(log.warn).toHaveBeenCalledWith("[analitik] ANALYTICS_CRON tidak valid: tiap malam");
+  });
+});
+
+describe("tanggal acuan yang dikirim ke service", () => {
+  test.each([
+    ["2026-12-05T03:00:00Z", {}], // 10.00 WIB: hari ini belum selesai, data sampai kemarin
+    ["2026-12-05T14:59:00Z", {}], // 21.59 WIB: kafe belum tutup
+    ["2026-12-05T15:00:00Z", { hari_ini: "2026-12-06" }], // 22.00 WIB: kafe tutup, penjualan hari ini sudah lengkap
+    ["2026-12-05T16:30:00Z", { hari_ini: "2026-12-06" }], // 23.30 WIB: jadwal malam
+  ])("%s → %p", (iso, harap) => {
+    expect(permintaanRun(new Date(iso))).toEqual(harap);
+  });
+
+  test("pembaruan malam memakai penjualan hari itu", async () => {
+    waktu.atur(new Date("2026-12-05T16:30:00Z"));
+    balas = json(200, HASIL);
+    await perbarui();
+    waktu.atur(null);
+    expect(badan).toEqual(['{"hari_ini":"2026-12-06"}']);
   });
 });

@@ -67,7 +67,7 @@ class DashboardController {
           `SELECT to_char(f.tanggal_prediksi, 'YYYY-MM-DD') AS tanggal, f.perkiraan_transaksi, f.perkiraan_pendapatan::bigint AS perkiraan_pendapatan,
                   e.nama_event AS event, f.dibuat_pada
            FROM hasil_forecasting f LEFT JOIN event e ON e.id_event = f.id_event
-           WHERE f.tanggal_prediksi > :tanggal AND f.tanggal_prediksi <= :tanggal::date + 30
+           WHERE f.tanggal_prediksi >= :tanggal AND f.tanggal_prediksi < :tanggal::date + 30
              AND f.dibuat_pada = (SELECT max(dibuat_pada) FROM hasil_forecasting)
            ORDER BY f.tanggal_prediksi`,
           { tanggal }
@@ -77,7 +77,7 @@ class DashboardController {
            FROM forecast_bahan fb
            JOIN hasil_forecasting f ON f.id_forecast = fb.id_forecast
            JOIN bahan_baku b ON b.id_bahan = fb.id_bahan
-           WHERE f.tanggal_prediksi > :tanggal AND f.tanggal_prediksi <= :tanggal::date + 7
+           WHERE f.tanggal_prediksi >= :tanggal AND f.tanggal_prediksi < :tanggal::date + 7
              AND f.dibuat_pada = (SELECT max(dibuat_pada) FROM hasil_forecasting)
            GROUP BY b.id_bahan ORDER BY b.nama_bahan`,
           { tanggal }

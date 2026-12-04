@@ -27,13 +27,13 @@ def test_lag_dan_rata_rata_bergerak():
     t = tabel_menu(porsi, harga).set_index(["tanggal", "id_menu"])
     d = porsi.index[-1]
     baris = t.loc[(d, 1)]
+    # Tiga jendela yang tidak tumpang tindih: hari ke-7, hari ke-8 s.d. 14, hari ke-15 s.d. 35 sebelum target.
     assert baris["lag_7"] == porsi[1].iloc[-8]
-    assert baris["lag_14"] == porsi[1].iloc[-15]
-    assert baris["rata_7"] == porsi[1].iloc[-14:-7].mean()
-    assert baris["rata_28"] == porsi[1].iloc[-35:-7].mean()
+    assert baris["rata_8_14"] == porsi[1].iloc[-15:-8].mean()
+    assert baris["rata_15_35"] == porsi[1].iloc[-36:-15].mean()
     assert baris["harga"] == 22000
-    assert t.loc[(porsi.index[33], 1)][KOLOM_MENU].isna().any()  # 34 hari pertama belum punya rata-rata 28 hari
-    assert not t.loc[(porsi.index[34], 1)][KOLOM_MENU].isna().any()
+    assert t.loc[(porsi.index[34], 1)][KOLOM_MENU].isna().any()  # 35 hari pertama belum punya rata-rata hari ke-15 s.d. 35
+    assert not t.loc[(porsi.index[35], 1)][KOLOM_MENU].isna().any()
 
 
 def test_fitur_tidak_memakai_data_6_hari_terakhir():

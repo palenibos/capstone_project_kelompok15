@@ -39,7 +39,8 @@ def muat(eng: Engine, hari_ini: date) -> Data:
                 WHERE {DIBAYAR} AND {TANGGAL} < :hari_ini GROUP BY 1, 2 ORDER BY 1, 2""",
             hari_ini=hari_ini,
         )
-        menu = _baca(conn, 'SELECT id AS id_menu, name AS nama, price::float AS harga FROM "Cuisines" WHERE "isAvailable" ORDER BY id')
+        # Semua menu, termasuk yang stoknya sedang habis: permintaannya tetap ada dan bahannya perlu direstok.
+        menu = _baca(conn, 'SELECT id AS id_menu, name AS nama, price::float AS harga FROM "Cuisines" ORDER BY id')
         event = _baca(conn, "SELECT id_event, tanggal FROM event ORDER BY tanggal, id_event")
         resep = _baca(conn, "SELECT id_menu, id_bahan, jumlah_pakai::float AS jumlah_pakai FROM resep")
     for df, kolom in [(harian, ["transaksi", "pendapatan"]), (menu_harian, ["porsi", "harga"])]:

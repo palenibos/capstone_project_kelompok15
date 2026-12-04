@@ -46,9 +46,9 @@ def test_simpan_lalu_baca(eng):
             f = baca("SELECT * FROM hasil_forecasting WHERE dibuat_pada = :d ORDER BY tanggal_prediksi")
             p = baca("SELECT * FROM prediksi_menu WHERE dibuat_pada = :d")
             b = baca("SELECT fb.* FROM forecast_bahan fb JOIN hasil_forecasting f USING (id_forecast) WHERE f.dibuat_pada = :d")
-        assert len(f) == 30 and list(f["tanggal_prediksi"]) == [HARI_INI + timedelta(days=i) for i in range(1, 31)]
+        assert len(f) == 30 and list(f["tanggal_prediksi"]) == [HARI_INI + timedelta(days=i) for i in range(30)]
         assert f["id_event"].notna().sum() == 1 and f["id_event"].isna().sum() == 29
-        assert sorted(p["id_menu"]) == sorted(menu) and (p["periode_mulai"] == HARI_INI + timedelta(days=1)).all()
+        assert sorted(p["id_menu"]) == sorted(menu) and (p["periode_mulai"] == HARI_INI).all()
         assert len(b) == len(hasil.forecast_bahan)
         terbaru = basis.evaluasi_terbaru(eng)
         assert pd.Timestamp(terbaru["dibuat_pada"]) == pd.Timestamp(dibuat)
@@ -75,3 +75,16 @@ def test_muat_hanya_transaksi_dibayar_sebelum_hari_ini(eng):
     assert data.harian["tanggal"].max() < hari_ini
     assert set(data.menu_harian["id_menu"]) <= set(data.menu["id_menu"])
     assert len(data.event) == 8 and not data.resep.empty
+
+
+def test_muat_menyertakan_menu_yang_sedang_habis(eng):
+    """Menu yang stok bahannya habis (isAvailable false) tetap diprediksi agar bahannya masuk daftar restok."""
+    with eng.begin() as c:
+        id_menu = c.execute(text('SELECT min(id) FROM "Cuisines"')).scalar_one()
+        c.execute(text('UPDATE "Cuisines" SET "isAvailable" = false WHERE id = :i'), {"i": id_menu})
+    try:
+        data = basis.muat(eng, HARI_INI)
+        assert id_menu in set(data.menu["id_menu"])
+    finally:
+        with eng.begin() as c:
+            c.execute(text('UPDATE "Cuisines" SET "isAvailable" = true WHERE id = :i'), {"i": id_menu})

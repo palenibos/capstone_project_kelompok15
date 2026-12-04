@@ -103,14 +103,14 @@ test("rekap presensi & denda bulan ini sesuai tabel presensi", async () => {
   expect(res.body.ringkasan.denda_bulan_ini).toBe(harap.denda);
 });
 
-test("bila ada hasil analitik, dashboard menampilkannya", async () => {
-  const besok = tanggalWib(1);
+test("bila ada hasil analitik, dashboard menampilkannya mulai hari ini", async () => {
+  const hariIni = tanggalWib(0);
   const [[ev]] = [await q(`SELECT id_event, nama_event, to_char(tanggal,'YYYY-MM-DD') tgl FROM event WHERE tanggal > now() ORDER BY tanggal LIMIT 1`)];
   await q(`INSERT INTO prediksi_menu(id_menu, periode_mulai, periode_selesai, perkiraan_porsi, dibuat_pada, "createdAt", "updatedAt")
-           SELECT id, :a, :b, 100 + id, now(), now(), now() FROM "Cuisines"`, { a: besok, b: tanggalWib(7) });
+           SELECT id, :a, :b, 100 + id, now(), now(), now() FROM "Cuisines"`, { a: hariIni, b: tanggalWib(6) });
   await q(`INSERT INTO hasil_forecasting(id_event, tanggal_prediksi, perkiraan_transaksi, perkiraan_pendapatan, dibuat_pada, "createdAt", "updatedAt")
            SELECT CASE WHEN g::date = :ev THEN :idev END, g::date, 120, 4000000, now(), now(), now()
-           FROM generate_series(:besok::date, :besok::date + 29, '1 day') g`, { besok, ev: ev.tgl, idev: ev.id_event });
+           FROM generate_series(:awal::date - 1, :awal::date + 30, '1 day') g`, { awal: hariIni, ev: ev.tgl, idev: ev.id_event });
   await q(`INSERT INTO forecast_bahan(id_forecast, id_bahan, perkiraan_kebutuhan, "createdAt", "updatedAt")
            SELECT f.id_forecast, b.id_bahan, CASE WHEN b.nama_bahan = 'Sirup Pandan' THEN 100.25 ELSE 100 END, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Pandan')`);
 
@@ -118,7 +118,9 @@ test("bila ada hasil analitik, dashboard menampilkannya", async () => {
   expect(res.body.prediksi_menu.items).toHaveLength(5);
   expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(108);
   expect(res.body.prediksi_menu.diperbarui).not.toBeNull();
+  // Baris kemarin dan hari ke-31 dibuang: 30 hari mulai hari ini.
   expect(res.body.forecasting).toHaveLength(30);
+  expect([res.body.forecasting[0].tanggal, res.body.forecasting.at(-1).tanggal]).toEqual([hariIni, tanggalWib(29)]);
   expect(res.body.forecasting.find((f) => f.tanggal === ev.tgl)?.event).toBe(ev.nama_event);
   const pandan = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Pandan");
   // 7 hari × 100,25 ml = 701,75 -> dibulatkan ke atas menjadi 702 (tidak menampilkan pecahan pcs/gram)
