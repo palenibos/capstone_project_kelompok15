@@ -3,6 +3,7 @@ const { Transaksi, Pelanggan, RiwayatPoin, sequelize } = require("../../models")
 const { tandaiKedaluwarsa, validasiVoucher } = require("../../helpers/voucher");
 const { sertakanLengkap, formatTransaksi, buatTransaksi, catatPembayaran } = require("../../helpers/transaksi");
 const tanggalWib = require("../../helpers/tanggalWib");
+const { normalHp } = require("../../helpers/pengguna");
 const KAFE = require("../../config/kafe");
 
 const LABEL = { menunggu_pembayaran: "menunggu pembayaran", diproses: "diproses", siap_diambil: "siap diambil", selesai: "selesai", batal: "batal" };
@@ -15,6 +16,15 @@ async function cariTransaksi(id, transaction, lock = false) {
   return t;
 }
 
+// No HP yang diketik kasir (boleh berspasi/strip/+62) -> id_pelanggan, atau null bila kosong.
+async function pelangganDariHp(noHp, transaction) {
+  const hp = normalHp(noHp);
+  if (!hp) return null;
+  const p = await Pelanggan.findOne({ where: { no_hp: hp }, transaction });
+  if (!p) throw { name: "BadRequest", message: "Nomor HP belum terdaftar sebagai customer" };
+  return p.id_pelanggan;
+}
+
 const lengkap = async (id) => formatTransaksi(await Transaksi.findByPk(id, { include: sertakanLengkap }));
 
 class PosController {
@@ -25,13 +35,7 @@ class PosController {
       const body = req.body ?? {};
       if (body.kode_voucher) await tandaiKedaluwarsa();
       const id = await sequelize.transaction(async (transaction) => {
-        let id_pelanggan = null;
-        const noHp = typeof body.no_hp === "string" ? body.no_hp.replace(/\s|-/g, "") : "";
-        if (noHp) {
-          const p = await Pelanggan.findOne({ where: { no_hp: noHp }, transaction });
-          if (!p) throw { name: "BadRequest", message: "Nomor HP belum terdaftar sebagai customer" };
-          id_pelanggan = p.id_pelanggan;
-        }
+        const id_pelanggan = await pelangganDariHp(body.no_hp, transaction);
         const t = await buatTransaksi(
           { items: body.items, jenis_pesanan: body.jenis_pesanan, sumber: "kasir", id_pelanggan, catatan: body.catatan, kode_voucher: body.kode_voucher },
           transaction
@@ -51,13 +55,7 @@ class PosController {
       const body = req.body ?? {};
       if (!body.kode_voucher) throw { name: "BadRequest", message: "Kode voucher wajib diisi" };
       await tandaiKedaluwarsa();
-      let id_pelanggan = null;
-      const noHp = typeof body.no_hp === "string" ? body.no_hp.replace(/\s|-/g, "") : "";
-      if (noHp) {
-        const p = await Pelanggan.findOne({ where: { no_hp: noHp } });
-        if (!p) throw { name: "BadRequest", message: "Nomor HP belum terdaftar sebagai customer" };
-        id_pelanggan = p.id_pelanggan;
-      }
+      const id_pelanggan = await pelangganDariHp(body.no_hp);
       const v = await validasiVoucher({ kode: body.kode_voucher, id_pelanggan, mode: "kasir" });
       res.status(200).json(v.info);
     } catch (error) {

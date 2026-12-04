@@ -92,6 +92,8 @@ describe("POST /pos/transaksi (pesanan di kasir, langsung dibayar)", () => {
   test("no HP customer mengaitkan transaksi ke pelanggan; nomor tak dikenal ditolak", async () => {
     const ok = await pos({ jenis_pesanan: "dine_in", no_hp: "081300000002", items: [await ksga(1)], pembayaran: { metode: "qris" } });
     expect(ok.body.pelanggan).toMatchObject({ nama: "Salsa Amelia" });
+    const plus62 = await pos({ jenis_pesanan: "dine_in", no_hp: "+62 813-0000-0002", items: [await ksga(1)], pembayaran: { metode: "qris" } });
+    expect(plus62.body.pelanggan).toMatchObject({ nama: "Salsa Amelia" });
     const salah = await pos({ jenis_pesanan: "dine_in", no_hp: "089999999999", items: [await ksga(1)], pembayaran: { metode: "qris" } });
     expect([salah.status, salah.body.message]).toEqual([400, "Nomor HP belum terdaftar sebagai customer"]);
   });

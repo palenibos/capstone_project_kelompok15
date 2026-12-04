@@ -38,6 +38,19 @@ function cekPassword(password) {
   }
 }
 
+// Nomor HP disimpan dalam bentuk baku 08xxxxxxxxxx (tanpa spasi/strip, +62 menjadi 0)
+// agar pencarian customer di kasir selalu cocok. Kosong -> null.
+function normalHp(nilai) {
+  if (nilai === undefined || nilai === null) return null;
+  if (typeof nilai !== "string") throw { name: "BadRequest", message: "Nomor HP diawali 0, 9–14 digit" };
+  let hp = nilai.replace(/[\s.()-]/g, "");
+  if (hp === "") return null;
+  if (hp.startsWith("+62")) hp = "0" + hp.slice(3);
+  else if (hp.startsWith("62")) hp = "0" + hp.slice(2);
+  if (!/^0\d{8,13}$/.test(hp)) throw { name: "BadRequest", message: "Nomor HP diawali 0, 9–14 digit" };
+  return hp;
+}
+
 // Email dan username tidak boleh sama dengan akun lain (kecuali akun itu sendiri).
 async function cekUnik({ email, username }, kecualiId, transaction) {
   const bukanDiri = kecualiId ? { id: { [Op.ne]: kecualiId } } : {};
@@ -49,4 +62,4 @@ async function cekUnik({ email, username }, kecualiId, transaction) {
   }
 }
 
-module.exports = { ROLE_INTERNAL, JABATAN_BAWAAN, formatPengguna, teks, wajib, cekPassword, cekUnik };
+module.exports = { ROLE_INTERNAL, JABATAN_BAWAAN, formatPengguna, teks, wajib, cekPassword, cekUnik, normalHp };

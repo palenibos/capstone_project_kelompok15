@@ -2,8 +2,9 @@ const jwt = require("jsonwebtoken");
 const { app, request, tokenUntuk, auth } = require("./helpers");
 const { sequelize } = require("../models");
 afterAll(async () => {
-  await sequelize.query(`DELETE FROM pelanggan WHERE id_pengguna IN (SELECT id FROM "Users" WHERE email='baru@gmail.com')`);
-  await sequelize.query(`DELETE FROM "Users" WHERE email='baru@gmail.com'`);
+  const email = `email IN ('baru@gmail.com', 'hpbaku@gmail.com')`;
+  await sequelize.query(`DELETE FROM pelanggan WHERE id_pengguna IN (SELECT id FROM "Users" WHERE ${email})`);
+  await sequelize.query(`DELETE FROM "Users" WHERE ${email}`);
 });
 afterAll(() => sequelize.close());
 
@@ -69,6 +70,39 @@ describe("POST /register (customer)", () => {
   test("username kosong → 400", async () => {
     const res = await request(app).post("/register").send({ ...data, username: "", email: "x3@gmail.com" });
     expect([res.status, res.body.message]).toEqual([400, "Username wajib diisi"]);
+  });
+
+  test("nomor HP disimpan dalam bentuk baku (tanpa spasi/strip, +62 menjadi 0)", async () => {
+    const res = await request(app).post("/register").send({ ...data, username: "hpbaku", email: "hpbaku@gmail.com", phoneNumber: "+62 813-1111-3333" });
+    expect(res.status).toBe(201);
+    const [[p]] = await sequelize.query(
+      `SELECT p.no_hp, u."phoneNumber" FROM pelanggan p JOIN "Users" u ON u.id=p.id_pengguna WHERE u.email='hpbaku@gmail.com'`
+    );
+    expect(p).toEqual({ no_hp: "081311113333", phoneNumber: "081311113333" });
+  });
+
+  test.each(["081311112222", "0813-1111-2222", "62 813 1111 2222"])("nomor HP %p sudah dipakai customer lain → 400", async (phoneNumber) => {
+    const res = await request(app).post("/register").send({ ...data, username: "hpdobel", email: "hpdobel@gmail.com", phoneNumber });
+    expect([res.status, res.body.message]).toEqual([400, "Nomor HP sudah terdaftar"]);
+  });
+
+  test("database juga menolak nomor HP ganda, dengan pesan bahasa Indonesia", async () => {
+    const errorHandler = require("../middlewares/errorHandler");
+    const { Pelanggan } = require("../models");
+    const [[admin]] = await sequelize.query(`SELECT id FROM "Users" WHERE email='admin@kosanmantan.id'`);
+    const t = await sequelize.transaction();
+    const galat = await Pelanggan.create({ id_pengguna: admin.id, no_hp: "081300000001", saldo_poin: 0 }, { transaction: t }).catch((e) => e);
+    await t.rollback();
+    expect(galat.name).toBe("SequelizeUniqueConstraintError");
+    const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    errorHandler(galat, {}, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: "Nomor HP sudah terdaftar" });
+  });
+
+  test.each(["12345", "0812abc4567", "08123"])("format nomor HP %p salah → 400", async (phoneNumber) => {
+    const res = await request(app).post("/register").send({ ...data, username: "hpsalah", email: "hpsalah@gmail.com", phoneNumber });
+    expect([res.status, res.body.message]).toEqual([400, "Nomor HP diawali 0, 9–14 digit"]);
   });
 });
 
