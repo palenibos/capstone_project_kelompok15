@@ -106,6 +106,22 @@ describe("POST /register (customer)", () => {
   });
 });
 
+describe("masa berlaku token", () => {
+  const jwt = require("jsonwebtoken");
+
+  test("token login punya masa berlaku", async () => {
+    const { iat, exp } = jwt.decode(await tokenUntuk("citra@kosanmantan.id"));
+    expect(exp).toBeGreaterThan(iat);
+  });
+
+  test("token yang sudah lewat masa berlakunya → 401 sesi berakhir", async () => {
+    const [[citra]] = await sequelize.query(`SELECT id FROM "Users" WHERE email='citra@kosanmantan.id'`);
+    const basi = jwt.sign({ id: citra.id, role: "kasir", exp: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_SECRET);
+    const res = await request(app).get("/me").set(auth(basi));
+    expect([res.status, res.body.message]).toEqual([401, "Sesi berakhir, silakan login kembali"]);
+  });
+});
+
 describe("GET /me", () => {
   test("membalas data pengguna yang login tanpa password", async () => {
     const token = await tokenUntuk("citra@kosanmantan.id");

@@ -18,7 +18,6 @@ const { PresensiController, RekapPresensiController, JadwalShiftController } = r
 const PengaturanController = require("../controllers/PengaturanController/PengaturanController");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
-const errorHandler = require("../middlewares/errorHandler");
 
 router.get("/", (req, res) => {
   res.send("Hello, World!");
@@ -117,7 +116,5 @@ router.delete("/event/:id", authorize("admin"), EventController.hapus);
 
 // Laporan hasil transaksi (admin)
 router.get("/laporan", authorize("admin"), LaporanController.lihat);
-
-router.use(errorHandler);
 
 module.exports = router;

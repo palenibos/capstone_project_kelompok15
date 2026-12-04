@@ -16,6 +16,10 @@ module.exports = function errorHandler(error, req, res, next) {
     return res.status(status).json({ message: error.message || pesanBawaan });
   }
 
+  // Dari express.json(): body bukan JSON yang sah atau terlalu besar.
+  if (error.type === "entity.parse.failed") return res.status(400).json({ message: "Format JSON tidak valid" });
+  if (error.type === "entity.too.large") return res.status(413).json({ message: "Data yang dikirim terlalu besar" });
+
   // Service analitik (Python) membawa status sendiri: 4xx diteruskan, 502/503/504 bila service bermasalah.
   if (error.name === "LayananAnalitik") return res.status(error.status).json({ message: error.message });
 
@@ -28,8 +32,13 @@ module.exports = function errorHandler(error, req, res, next) {
       return res.status(400).json({ message: error.errors[0].message });
     case "SequelizeForeignKeyConstraintError":
       return res.status(400).json({ message: "Data tidak dapat dihapus karena masih dipakai oleh data lain" });
-    case "JsonWebTokenError":
+    case "SequelizeDatabaseError":
+      // Kelas 22 PostgreSQL = nilai tidak sah (bukan angka, angka terlalu besar, jam/tanggal salah, teks terlalu panjang).
+      if (String(error.parent?.code).startsWith("22")) return res.status(400).json({ message: "Format data tidak valid" });
+      break;
     case "TokenExpiredError":
+      return res.status(401).json({ message: "Sesi berakhir, silakan login kembali" });
+    case "JsonWebTokenError":
       return res.status(401).json({ message: "Token tidak valid" });
   }
 
