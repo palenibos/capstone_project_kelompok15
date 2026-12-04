@@ -74,6 +74,7 @@ describe("staff operasional: lapor stok", () => {
     [{ items: [{ id_bahan: 1, sisa_stok: -1 }] }, "Sisa stok tidak boleh negatif"],
     [{ items: [{ id_bahan: 1, sisa_stok: "abc" }] }, "Sisa stok harus berupa angka"],
     [{ items: [{ id_bahan: 99999, sisa_stok: 1 }] }, "Bahan tidak ditemukan"],
+    [{ items: [{ id_bahan: "abc", sisa_stok: 1 }] }, "Bahan tidak ditemukan"],
   ])("laporan tidak valid %p → 400", async (body, pesan) => {
     const res = await request(app).post("/stok/laporan").set(auth(staff)).send(body);
     expect([res.status, res.body.message]).toEqual([400, pesan]);
@@ -117,6 +118,27 @@ describe("admin: stok bahan", () => {
   test("bahan masuk dengan jumlah tidak valid → 400", async () => {
     const res = await request(app).post("/bahan-baku/1/masuk").set(auth(admin)).send({ jumlah: 0 });
     expect([res.status, res.body.message]).toEqual([400, "Jumlah masuk harus lebih dari 0"]);
+  });
+
+  test("bahan masuk yang menunggu penjualan selesai tidak menimpa pemakaian stok itu", async () => {
+    const id = await idBahan("Gula Aren Cair");
+    const awalStok = await stok("Gula Aren Cair");
+    // Penjualan lain sedang memakai 5 unit dan memegang kunci baris bahan.
+    const jual = await sequelize.transaction();
+    await sequelize.query(`UPDATE bahan_baku SET stok_saat_ini = stok_saat_ini - 5 WHERE id_bahan = ${id}`, { transaction: jual });
+    const masuk = request(app).post(`/bahan-baku/${id}/masuk`).set(auth(admin)).send({ jumlah: 10 }).then((r) => r);
+    // Tunggu sampai permintaan bahan masuk benar-benar tertahan kunci itu.
+    for (let i = 0; i < 100; i++) {
+      const [{ n }] = await q(`SELECT count(*)::int n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`);
+      if (n > 0) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await jual.commit();
+    const res = await masuk;
+    expect(res.status).toBe(201);
+    expect(await stok("Gula Aren Cair")).toBe(awalStok + 5);
+    const [riwayat] = await q(`SELECT jumlah, stok_sebelum, stok_sesudah FROM riwayat_stok WHERE id_bahan = ${id} ORDER BY id_riwayat_stok DESC LIMIT 1`);
+    expect([riwayat.jumlah, riwayat.stok_sebelum, riwayat.stok_sesudah].map(Number)).toEqual([10, awalStok - 5, awalStok + 5]);
   });
 
   test("riwayat stok per bahan, terbaru dulu", async () => {
