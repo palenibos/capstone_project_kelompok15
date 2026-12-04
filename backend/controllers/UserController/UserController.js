@@ -1,7 +1,7 @@
 const { User, Karyawan, Pelanggan, sequelize } = require("../../models");
 const { comparePassword } = require("../../helpers/bcrypt");
 const { signToken } = require("../../helpers/jwt");
-const { formatPengguna, teks, wajib, cekPassword, cekUnik } = require("../../helpers/pengguna");
+const { formatPengguna, teks, wajib, cekPassword, cekUnik, normalHp } = require("../../helpers/pengguna");
 
 class UserController {
   // POST /login — identitas berupa email atau username.
@@ -42,15 +42,18 @@ class UserController {
       const username = teks(body.username);
       const email = teks(body.email)?.toLowerCase?.() ?? body.email;
       const fullName = teks(body.fullName) || null;
-      const phoneNumber = teks(body.phoneNumber) || null;
 
       wajib(username, "Username wajib diisi");
       wajib(email, "Email wajib diisi");
       wajib(body.password, "Password wajib diisi");
       cekPassword(body.password);
+      const phoneNumber = normalHp(body.phoneNumber);
 
       const user = await sequelize.transaction(async (transaction) => {
         await cekUnik({ email, username }, null, transaction);
+        if (phoneNumber && (await Pelanggan.findOne({ where: { no_hp: phoneNumber }, transaction }))) {
+          throw { name: "BadRequest", message: "Nomor HP sudah terdaftar" };
+        }
         const dibuat = await User.create(
           { username, email, fullName, phoneNumber, password: body.password, role: "customer" },
           { transaction }
