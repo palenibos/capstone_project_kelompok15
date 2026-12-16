@@ -30,6 +30,8 @@ Linux/macOS: ganti `.venv\Scripts\` dengan `.venv/bin/`.
 
 Service berjalan di http://localhost:8000 dan dokumentasi interaktifnya ada di http://localhost:8000/docs.
 
+Setelah `.venv` terpasang, service ini juga ikut berjalan lewat `npm run dev` di folder utama, bersama backend dan frontend.
+
 ## Endpoint
 
 | Metode | Path | Fungsi |

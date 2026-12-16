@@ -18,7 +18,7 @@ Project ini dikembangkan dari contoh aplikasi RestoApp. Riwayat commit kedua pro
 
 ## Cara menjalankan
 
-1. Pasang dependensi dua folder sekaligus:
+1. Pasang dependensi Node.js (folder utama, backend, dan frontend) sekaligus:
 
    ```bash
    npm run install:all
@@ -47,17 +47,27 @@ Project ini dikembangkan dari contoh aplikasi RestoApp. Riwayat commit kedua pro
 
    Riwayat transaksi contoh diambil dari dataset publik Coffee Shop Sales (181 hari, berakhir di hari perintah ini dijalankan) karena data asli kafe tidak boleh disebarluaskan. Penjelasannya ada di [`backend/data/kaggle/README.md`](backend/data/kaggle/README.md). Jalankan ulang `db:reset` sebelum demo bila sudah lewat beberapa hari.
 
-4. Jalankan backend dan frontend di dua terminal:
+4. Pasang service analitik (cukup sekali). Service ini dipakai tombol "Perbarui" di dashboard dan pembaruan otomatis tiap malam. Dari folder `analytics` (Windows PowerShell):
 
    ```bash
-   npm run dev:backend
+   python -m venv .venv
    ```
 
    ```bash
-   npm run dev:frontend
+   .venv\Scripts\pip install -r requirements-dev.txt
    ```
 
-5. (Opsional) Jalankan service analitik di terminal ketiga agar tombol "Perbarui" di dashboard dan pembaruan otomatis tiap malam berfungsi. Langkah pemasangannya ada di [`analytics/README.md`](analytics/README.md).
+   Di Linux/macOS pakai `python3` dan `.venv/bin/pip`. Penjelasan lengkap ada di [`analytics/README.md`](analytics/README.md).
+
+5. Jalankan backend, frontend, dan service analitik dengan satu perintah dari folder utama:
+
+   ```bash
+   npm run dev
+   ```
+
+   Ketiganya berjalan di satu terminal, dengan keluaran berlabel `[backend]`, `[frontend]`, dan `[analitik]`. Tekan Ctrl+C untuk menghentikan semuanya (bila Windows bertanya *Terminate batch job (Y/N)?*, jawab `Y`). Bila langkah 4 belum dilakukan, backend dan frontend tetap berjalan dan muncul petunjuk pemasangan analitik.
+
+   Bila ingin menjalankannya terpisah di tiga terminal: `npm run dev:backend`, `npm run dev:frontend`, dan `npm run dev:analytics`.
 
 6. Buka http://localhost:5173
 
