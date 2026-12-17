@@ -8,6 +8,8 @@ Sistem informasi operasional kedai kopi Kosan Mantan Coffee: pemesanan lewat web
 | `frontend/` | Website customer dan halaman internal (admin, kasir, staff operasional) | React, Vite, Tailwind | 5173 |
 | `analytics/` | Prediksi menu, forecasting penjualan, evaluasi model | Python, FastAPI, pandas, scikit-learn | 8000 |
 
+Anggota kelompok yang baru pertama kali menjalankan project ini bisa langsung mengikuti [`PANDUAN-UJI-COBA.md`](PANDUAN-UJI-COBA.md) (langkah menjalankan di Windows, akun uji coba, dan skenario uji akses).
+
 Project ini dikembangkan dari contoh aplikasi RestoApp. Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`) tetap tersimpan di repo ini.
 
 ## Prasyarat
