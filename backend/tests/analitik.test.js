@@ -6,7 +6,7 @@ const { permintaanRun } = require("../helpers/analitik");
 const waktu = require("../helpers/waktu");
 
 // Service analitik palsu: menggantikan service Python agar tes backend tidak bergantung padanya.
-let admin, kasir, server, balas, diterima, badan;
+let admin, kasir, server, balas, diterima, badan, kunci;
 
 beforeAll(async () => {
   admin = await tokenUntuk("admin@kosanmantan.id");
@@ -17,6 +17,7 @@ beforeAll(async () => {
     req.on("end", () => {
       diterima.push(`${req.method} ${req.url}`);
       badan.push(isi);
+      kunci.push(req.headers.authorization);
       balas(req, res);
     });
   });
@@ -27,7 +28,10 @@ beforeAll(async () => {
 beforeEach(() => {
   diterima = [];
   badan = [];
+  kunci = [];
   delete process.env.ANALYTICS_TIMEOUT_MS;
+  delete process.env.ANALYTICS_TOKEN;
+  delete process.env.CRON_SECRET;
 });
 
 afterAll(async () => {
@@ -141,5 +145,61 @@ describe("tanggal acuan yang dikirim ke service", () => {
     await perbarui();
     waktu.atur(null);
     expect(badan).toEqual(['{"hari_ini":"2026-12-06"}']);
+  });
+});
+
+describe("deploy (Vercel)", () => {
+  // Jalur Cron mencatat hasil ke console; dibungkam agar keluaran tes tetap bersih.
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("ANALYTICS_TOKEN dikirim ke service bila diisi", async () => {
+    balas = json(200, HASIL);
+    await perbarui();
+    process.env.ANALYTICS_TOKEN = "rahasia-uji";
+    await perbarui();
+    expect(kunci).toEqual([undefined, "Bearer rahasia-uji"]);
+  });
+
+  test("service menolak token → 502 dengan pesan jelas, bukan 401 yang membuat admin ter-logout", async () => {
+    balas = json(401, { detail: "Token analitik tidak valid" });
+    const res = await perbarui();
+    expect([res.status, res.body.message]).toEqual([
+      502,
+      "Service analitik menolak permintaan: ANALYTICS_TOKEN di backend dan di service analitik tidak sama.",
+    ]);
+  });
+
+  const cron = (header) => {
+    const req = request(app).get("/jadwal/analitik-malam");
+    return header ? req.set("Authorization", header) : req;
+  };
+
+  test("Cron Job: nonaktif tanpa CRON_SECRET", async () => {
+    balas = json(200, HASIL);
+    expect((await cron("Bearer apa-saja")).status).toBe(404);
+    expect(diterima).toEqual([]);
+  });
+
+  test("Cron Job: hanya jalan dengan CRON_SECRET yang benar", async () => {
+    process.env.CRON_SECRET = "rahasia-cron-uji";
+    balas = json(200, HASIL);
+    expect((await cron()).status).toBe(401);
+    expect((await cron("Bearer salah")).status).toBe(401);
+    expect((await cron("rahasia-cron-uji")).status).toBe(401);
+    expect(diterima).toEqual([]);
+    const res = await cron("Bearer rahasia-cron-uji");
+    expect([res.status, res.body.message]).toEqual([200, "Model analitik diperbarui"]);
+    expect(diterima).toEqual(["POST /run"]);
+  });
+
+  test("Cron Job: kegagalan service dibalas 502", async () => {
+    process.env.CRON_SECRET = "rahasia-cron-uji";
+    balas = json(422, { detail: "Data transaksi belum cukup" });
+    const res = await cron("Bearer rahasia-cron-uji");
+    expect([res.status, res.body.message]).toEqual([502, "Gagal memperbarui model analitik"]);
   });
 });

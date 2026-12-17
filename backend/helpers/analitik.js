@@ -19,14 +19,21 @@ function permintaanRun(sekarang = waktu.sekarang()) {
 async function jalankanAnalitik() {
   const alamat = `${(process.env.ANALYTICS_URL || URL_BAWAAN).replace(/\/+$/, "")}/run`;
   const batas = Number(process.env.ANALYTICS_TIMEOUT_MS) || BATAS_WAKTU_BAWAAN;
+  const headers = { "Content-Type": "application/json" };
+  // Kunci bersama dengan service analitik (wajib bila service di-hosting, lihat DEPLOY-VERCEL.md).
+  if (process.env.ANALYTICS_TOKEN) headers.Authorization = `Bearer ${process.env.ANALYTICS_TOKEN}`;
   let res;
   try {
-    res = await fetch(alamat, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(permintaanRun()), signal: AbortSignal.timeout(batas) });
+    res = await fetch(alamat, { method: "POST", headers, body: JSON.stringify(permintaanRun()), signal: AbortSignal.timeout(batas) });
   } catch (error) {
     if (error.name === "TimeoutError") throw gagal(504, "Service analitik terlalu lama merespons. Coba lagi beberapa saat lagi.");
     throw gagal(503, "Service analitik tidak aktif. Jalankan service di folder analytics terlebih dahulu.");
   }
   const isi = await res.json().catch(() => ({}));
+  if (res.status === 401 || res.status === 403) {
+    // Jangan teruskan 401: frontend menganggapnya sesi login habis.
+    throw gagal(502, "Service analitik menolak permintaan: ANALYTICS_TOKEN di backend dan di service analitik tidak sama.");
+  }
   if (!res.ok) {
     const pesan = typeof isi.detail === "string" ? isi.detail : "Service analitik gagal memproses data";
     throw gagal(res.status >= 500 ? 502 : res.status, pesan);

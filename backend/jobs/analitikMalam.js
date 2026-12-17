@@ -1,5 +1,6 @@
 // Pembaruan model analitik otomatis tiap malam (setelah kafe tutup pukul 22.00 WIB), sehingga
 // penjualan hari itu ikut dipakai dan prediksi dimulai besok (lihat permintaanRun di helpers/analitik.js).
+const crypto = require("crypto");
 const cron = require("node-cron");
 const { jalankanAnalitik } = require("../helpers/analitik");
 
@@ -28,4 +29,23 @@ function jadwalkanAnalitik(jadwal = process.env.ANALYTICS_CRON || JADWAL_BAWAAN,
   return tugas;
 }
 
-module.exports = { perbaruiMalam, jadwalkanAnalitik };
+const samaPersis = (a, b) => {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+// Saat di-deploy ke Vercel, node-cron di atas tidak berjalan (server tidak hidup terus). Gantinya, Cron Job
+// Vercel (backend/vercel.json) memanggil GET /jadwal/analitik-malam dengan header
+// "Authorization: Bearer <CRON_SECRET>". Tanpa CRON_SECRET, alamat ini nonaktif.
+async function rutePerbaruiMalam(req, res) {
+  const rahasia = process.env.CRON_SECRET;
+  if (!rahasia) return res.status(404).json({ message: "Alamat tidak ditemukan" });
+  if (!samaPersis(req.get("authorization") || "", `Bearer ${rahasia}`)) {
+    return res.status(401).json({ message: "Tidak berwenang" });
+  }
+  const berhasil = await perbaruiMalam();
+  res.status(berhasil ? 200 : 502).json({ message: berhasil ? "Model analitik diperbarui" : "Gagal memperbarui model analitik" });
+}
+
+module.exports = { perbaruiMalam, jadwalkanAnalitik, rutePerbaruiMalam };

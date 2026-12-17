@@ -8,7 +8,7 @@ Sistem informasi operasional kedai kopi Kosan Mantan Coffee: pemesanan lewat web
 | `frontend/` | Website customer dan halaman internal (admin, kasir, staff operasional) | React, Vite, Tailwind | 5173 |
 | `analytics/` | Prediksi menu, forecasting penjualan, evaluasi model | Python, FastAPI, pandas, scikit-learn | 8000 |
 
-Anggota kelompok yang baru pertama kali menjalankan project ini bisa langsung mengikuti [`PANDUAN-UJI-COBA.md`](PANDUAN-UJI-COBA.md) (langkah menjalankan di Windows, akun uji coba, dan skenario uji akses).
+Anggota kelompok yang baru pertama kali menjalankan project ini bisa langsung mengikuti [`PANDUAN-UJI-COBA.md`](PANDUAN-UJI-COBA.md) (langkah menjalankan di Windows, akun uji coba, dan skenario uji akses). Cara meng-online-kan aplikasi ke Vercel ada di [`DEPLOY-VERCEL.md`](DEPLOY-VERCEL.md).
 
 Project ini dikembangkan dari contoh aplikasi RestoApp. Riwayat commit kedua project lama (`js-backend-2026` dan `introduction-fe-react`) tetap tersimpan di repo ini.
 
@@ -107,4 +107,7 @@ Tes service analitik dijalankan dari folder `analytics` (lihat [`analytics/READM
 | `ANALYTICS_URL` | `backend/.env` | Alamat service analitik (default `http://localhost:8000`) |
 | `ANALYTICS_CRON` | `backend/.env` | Jadwal pembaruan model otomatis dalam WIB (default `30 23 * * *`, isi `off` untuk mematikan) |
 | `ANALYTICS_TIMEOUT_MS` | `backend/.env` | Batas waktu menunggu service analitik (default 120000) |
+| `DATABASE_URL` | `backend/.env` | Alamat lengkap database online (mis. Neon di Vercel). Bila diisi, `DB_*` diabaikan dan koneksi memakai SSL. Kosongkan di laptop |
+| `ANALYTICS_TOKEN` | `backend/.env` dan service analitik | Kunci bersama backend dan service analitik saat di-hosting. Kosongkan di laptop |
+| `CRON_SECRET` | `backend/.env` | Hanya di Vercel: kunci Cron Job yang memanggil pembaruan model tiap malam |
 | `SUMBER_TRANSAKSI` | `backend/.env` | Sumber riwayat transaksi saat `db:setup`/`db:reset`: `kaggle` (default) atau `dummy` (data buatan, jumlah harinya diatur `SEED_DAYS`) |

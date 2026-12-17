@@ -4,6 +4,7 @@ Koneksi database dibaca dari analytics/.env, lalu dari backend/.env sebagai cada
 sehingga cukup mengisi koneksi PostgreSQL sekali di backend.
 """
 import os
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,7 +24,9 @@ def hari_ini_wib() -> date:
 
 def url_database(nama_database: str | None = None) -> URL | str:
     if os.getenv("DATABASE_URL") and not nama_database:
-        return os.environ["DATABASE_URL"]
+        # Alamat dari penyedia (mis. Neon lewat Vercel) berawalan postgresql:// atau postgres:// tanpa nama
+        # driver. SQLAlchemy 2.1 lalu memilih psycopg 3 yang tidak dipasang, jadi arahkan ke psycopg2.
+        return re.sub(r"^postgres(ql)?://", "postgresql+psycopg2://", os.environ["DATABASE_URL"])
     return URL.create(
         "postgresql+psycopg2",
         username=os.getenv("DB_USERNAME", "postgres"),

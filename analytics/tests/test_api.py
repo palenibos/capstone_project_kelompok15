@@ -97,3 +97,19 @@ def test_run_galat_database_lain_diberi_pesan(monkeypatch):
     res = klien.post("/run", json={})
     assert res.status_code == 500
     assert "migrasi" in res.json()["detail"]
+
+
+def test_token_analitik_wajib_bila_diisi(db_palsu, monkeypatch):
+    monkeypatch.setenv("ANALYTICS_TOKEN", "rahasia-uji")
+    body = {"hari_ini": str(HARI_INI)}
+    assert klien.post("/run", json=body).status_code == 401
+    assert klien.post("/run", json=body, headers={"Authorization": "Bearer salah"}).status_code == 401
+    assert klien.get("/metrics").status_code == 401
+    assert "hasil" not in db_palsu  # tidak ada yang dilatih atau disimpan
+    assert klien.post("/run", json=body, headers={"Authorization": "Bearer rahasia-uji"}).status_code == 200
+    assert klien.get("/health").status_code == 200  # cek hidup tetap terbuka
+
+
+def test_tanpa_token_analitik_tidak_diperiksa(db_palsu, monkeypatch):
+    monkeypatch.delenv("ANALYTICS_TOKEN", raising=False)
+    assert klien.post("/run", json={"hari_ini": str(HARI_INI)}).status_code == 200

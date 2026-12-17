@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/jadwal/analitik-malam",
+      "schedule": "30 16 * * *"
+    }
+  ]
+}
