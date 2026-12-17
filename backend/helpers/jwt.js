@@ -1,7 +1,7 @@
-const {sign, verify} = require("jsonwebtoken")
-let secret = process.env.JWT_SECRET
+const { sign, verify } = require("jsonwebtoken");
 
+// Token login berlaku 1 hari (JWT_EXPIRES_IN, format "12h", "7d", dst.), setelah itu harus login lagi.
 module.exports = {
-    signToken: (payload) => {return sign(payload, secret)},
-    verifyToken: (token) => {return verify(token, secret)}
+  signToken: (payload) => sign(payload, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }),
+  verifyToken: (token) => verify(token, process.env.JWT_SECRET),
 };

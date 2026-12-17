@@ -1,6 +1,31 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+
+/* Token warna halaman internal & login Kosan Mantan Coffee (sesuai mockup).
+   `static`: variabel selalu tersedia, termasuk untuk grafik SVG yang memakai var(). */
+@theme static {
+  --color-kmc-bg1: #3A0809;
+  --color-kmc-bg2: #140203;
+  --color-kmc-sidebar: #2C0506;
+  --color-kmc-surface: #3A0B0D;
+  --color-kmc-surface2: #4A1215;
+  --color-kmc-border: rgba(122, 42, 42, 0.6);
+  --color-kmc-muted: #E9C4C4;
+  --color-kmc-muted2: #C9A3A3;
+  --color-kmc-acc: #FFC531;
+  --color-kmc-acc2: #FF8A1E;
+  --color-kmc-on: #2A0507;
+  --color-kmc-success: #4ADE80;
+  --color-kmc-danger: #FF5A5F;
+  --color-kmc-red: #E3262E;
+  --font-poppins: "Poppins", sans-serif;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -116,13 +141,117 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* Styling Dasar Murni CSS (Penyebab Utama Crash Dihapus) */
-* {
-  border-color: var(--border);
+/* Gaya dasar ditaruh di @layer base agar kelas utility (mis. border-kmc-border) bisa menimpanya. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+/* Cetak struk 58mm: body diberi kelas .cetak-struk saat mencetak dan hanya salinan .area-struk (dipasang
+   langsung di body) yang tampil. Ukuran kertas diatur StrukModal sesuai panjang struk. */
+.area-struk {
+  display: none;
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+@media print {
+  body.cetak-struk {
+    background: #fff !important;
+  }
+  body.cetak-struk > :not(.area-struk) {
+    display: none !important;
+  }
+  body.cetak-struk > .area-struk {
+    display: block;
+  }
+}
+
+/* Cetak laporan transaksi ke A4 (body diberi kelas .cetak-laporan; .area-laporan dipasang langsung di body). */
+@page laporan {
+  size: A4 portrait;
+  margin: 14mm 12mm;
+}
+
+@media screen {
+  .area-laporan {
+    display: none;
+  }
+}
+
+@media print {
+  body.cetak-laporan {
+    background: #fff !important;
+  }
+  body.cetak-laporan > :not(.area-laporan) {
+    display: none !important;
+  }
+  .area-laporan {
+    page: laporan;
+    color: #1a1a1a;
+    font-size: 9.5pt;
+    line-height: 1.4;
+  }
+  .area-laporan header {
+    border-bottom: 2px solid #3a0809;
+    padding-bottom: 8pt;
+    margin-bottom: 4pt;
+  }
+  .area-laporan .toko {
+    color: #3a0809;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 8.5pt;
+  }
+  .area-laporan h1 {
+    font-size: 15pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt;
+  }
+  .area-laporan h2 {
+    font-size: 11pt;
+    font-weight: 700;
+    margin: 14pt 0 5pt;
+    break-after: avoid;
+  }
+  .area-laporan .kecil {
+    color: #555;
+    font-size: 8pt;
+  }
+  .area-laporan table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .area-laporan th,
+  .area-laporan td {
+    padding: 3pt 5pt;
+    border-bottom: 0.5pt solid #d4d4d4;
+    text-align: left;
+    vertical-align: top;
+  }
+  .area-laporan thead th {
+    background: #f3eded;
+    border-bottom: 1pt solid #3a0809;
+    font-size: 8pt;
+    text-transform: uppercase;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .area-laporan tfoot td {
+    font-weight: 700;
+    border-top: 1pt solid #3a0809;
+  }
+  .area-laporan tr {
+    break-inside: avoid;
+  }
+  .area-laporan .angka {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 }

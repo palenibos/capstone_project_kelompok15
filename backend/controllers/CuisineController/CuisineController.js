@@ -1,11 +1,21 @@
-const { Cuisine } = require("../../models");
+const { Op } = require("sequelize");
+const { Cuisine, Category } = require("../../models");
+const { sisaPorsiMenu } = require("../../helpers/stok");
 
 class CuisineController {
   // Method untuk GET /menu
   static async fetchAllCuisine(req, res, next) {
     try {
-      const cuisines = await Cuisine.findAll();
-      res.status(200).json(cuisines);
+      const { kategori, cari } = req.query;
+      const where = {};
+      if (cari) where.name = { [Op.iLike]: `%${cari}%` };
+      const cuisines = await Cuisine.findAll({
+        where,
+        include: [{ model: Category, attributes: ["id", "name"], ...(kategori ? { where: { name: kategori } } : {}) }],
+        order: [["id", "ASC"]],
+      });
+      const sisa = await sisaPorsiMenu();
+      res.status(200).json(cuisines.map((c) => ({ ...c.toJSON(), sisa_porsi: sisa[c.id] ?? null })));
     } catch (error) {
       next(error);
     }
@@ -15,9 +25,11 @@ class CuisineController {
   static async getCuisineById(req, res, next) {
     try {
       const { id } = req.params;
-      const cuisine = await Cuisine.findByPk(id);
+      if (!Number.isInteger(Number(id))) throw { name: "NotFound" };
+      const cuisine = await Cuisine.findByPk(id, { include: [{ model: Category, attributes: ["id", "name"] }] });
       if (!cuisine) throw { name: "NotFound" };
-      res.status(200).json(cuisine);
+      const sisa = await sisaPorsiMenu();
+      res.status(200).json({ ...cuisine.toJSON(), sisa_porsi: sisa[cuisine.id] ?? null });
     } catch (error) {
       next(error);
     }

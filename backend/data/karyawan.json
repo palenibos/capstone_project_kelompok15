@@ -1,0 +1,27 @@
+[
+  {
+    "email": "andi@kosanmantan.id",
+    "jabatan": "Kasir",
+    "jam_masuk_jadwal": "08:00:00"
+  },
+  {
+    "email": "citra@kosanmantan.id",
+    "jabatan": "Kasir",
+    "jam_masuk_jadwal": "08:00:00"
+  },
+  {
+    "email": "budi@kosanmantan.id",
+    "jabatan": "Barista",
+    "jam_masuk_jadwal": "08:00:00"
+  },
+  {
+    "email": "dewi@kosanmantan.id",
+    "jabatan": "Barista",
+    "jam_masuk_jadwal": "08:00:00"
+  },
+  {
+    "email": "eko@kosanmantan.id",
+    "jabatan": "Chef",
+    "jam_masuk_jadwal": "08:00:00"
+  }
+]

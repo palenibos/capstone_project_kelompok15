@@ -1,0 +1,72 @@
+[
+  {
+    "nama_bahan": "Biji Kopi Arabika",
+    "kategori_bahan": "Kopi",
+    "satuan": "gram",
+    "stok_saat_ini": 5000,
+    "stok_minimum": 1000
+  },
+  {
+    "nama_bahan": "Susu Segar",
+    "kategori_bahan": "Susu",
+    "satuan": "ml",
+    "stok_saat_ini": 20000,
+    "stok_minimum": 5000
+  },
+  {
+    "nama_bahan": "Gula Aren Cair",
+    "kategori_bahan": "Pemanis",
+    "satuan": "ml",
+    "stok_saat_ini": 4000,
+    "stok_minimum": 1000
+  },
+  {
+    "nama_bahan": "Bubuk Matcha",
+    "kategori_bahan": "Bubuk",
+    "satuan": "gram",
+    "stok_saat_ini": 1500,
+    "stok_minimum": 300
+  },
+  {
+    "nama_bahan": "Bubuk Red Velvet",
+    "kategori_bahan": "Bubuk",
+    "satuan": "gram",
+    "stok_saat_ini": 1200,
+    "stok_minimum": 300
+  },
+  {
+    "nama_bahan": "Sirup Pandan",
+    "kategori_bahan": "Sirup",
+    "satuan": "ml",
+    "stok_saat_ini": 400,
+    "stok_minimum": 500
+  },
+  {
+    "nama_bahan": "Croissant Beku",
+    "kategori_bahan": "Bakery",
+    "satuan": "pcs",
+    "stok_saat_ini": 8,
+    "stok_minimum": 20
+  },
+  {
+    "nama_bahan": "Adonan Cookies",
+    "kategori_bahan": "Bakery",
+    "satuan": "pcs",
+    "stok_saat_ini": 60,
+    "stok_minimum": 20
+  },
+  {
+    "nama_bahan": "Cup 16oz",
+    "kategori_bahan": "Kemasan",
+    "satuan": "pcs",
+    "stok_saat_ini": 800,
+    "stok_minimum": 200
+  },
+  {
+    "nama_bahan": "Es Batu",
+    "kategori_bahan": "Lainnya",
+    "satuan": "gram",
+    "stok_saat_ini": 30000,
+    "stok_minimum": 5000
+  }
+]

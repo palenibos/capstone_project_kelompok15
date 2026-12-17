@@ -1,0 +1,50 @@
+[
+  {
+    "nama_event": "Nobar Final Liga Kampus",
+    "jenis_event": "Lainnya",
+    "offset_hari": -82,
+    "keterangan": "Nonton bareng final liga futsal antarkampus"
+  },
+  {
+    "nama_event": "Live Music Jazz",
+    "jenis_event": "Live Music",
+    "offset_hari": -68,
+    "keterangan": "Penampilan jazz trio"
+  },
+  {
+    "nama_event": "Promo Beli 2 Gratis 1",
+    "jenis_event": "Promo",
+    "offset_hari": -54,
+    "keterangan": "Promo minuman kopi"
+  },
+  {
+    "nama_event": "Live Music Akustik",
+    "jenis_event": "Live Music",
+    "offset_hari": -40,
+    "keterangan": "Penampilan akustik band kampus"
+  },
+  {
+    "nama_event": "Open Mic Puisi",
+    "jenis_event": "Lainnya",
+    "offset_hari": -26,
+    "keterangan": "Open mic puisi dan stand up"
+  },
+  {
+    "nama_event": "Promo Gajian",
+    "jenis_event": "Promo",
+    "offset_hari": -12,
+    "keterangan": "Diskon menu kopi untuk pelanggan setia"
+  },
+  {
+    "nama_event": "Guest Star: Barista Tamu",
+    "jenis_event": "Guest Star",
+    "offset_hari": 5,
+    "keterangan": "Barista tamu menyajikan menu spesial"
+  },
+  {
+    "nama_event": "Live Music Akhir Tahun",
+    "jenis_event": "Live Music",
+    "offset_hari": 20,
+    "keterangan": "Live music menyambut akhir tahun"
+  }
+]

@@ -1,33 +1,14 @@
 [
-    {
-        "id": 1,
-        "name": "Burger" 
-        
-    },
-    {
-        
-        "id": 2,
-    "name": "Breakfast"
-    },
-    {
-        
-        "id": 3,
-        "name": "Ayam Goreng"
-    },
-    {
-        
-        "id": 4,
-        "name": "Fries & Side"
-    },
-    {
-        
-        "id": 5,
-        "name": "Drinks"
-    },
-    {
-        
-        "id": 6,
-        "name": "Snack& Wraps"
-    }
-
+  {
+    "name": "Kopi"
+  },
+  {
+    "name": "Non-Kopi"
+  },
+  {
+    "name": "Makanan"
+  },
+  {
+    "name": "Snack"
+  }
 ]

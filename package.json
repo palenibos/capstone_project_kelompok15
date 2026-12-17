@@ -2,9 +2,15 @@
   "name": "resto-app",
   "private": true,
   "scripts": {
-    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
     "db:setup": "npm --prefix backend run db:setup",
+    "dev": "concurrently -n backend,frontend,analitik -c cyan,green,magenta \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:analytics\"",
     "dev:backend": "npm --prefix backend run dev",
-    "dev:frontend": "npm --prefix frontend run dev"
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:analytics": "node scripts/analitik.js",
+    "test": "npm --prefix backend test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }

@@ -17,6 +17,9 @@ module.exports = (sequelize, DataTypes) => {
       Cuisine.belongsTo(models.Category, {
         foreignKey: "categoryId",  
       });
+      Cuisine.hasMany(models.Resep, { foreignKey: "id_menu" });
+      Cuisine.hasMany(models.DetailTransaksi, { foreignKey: "id_menu" });
+      Cuisine.hasMany(models.PrediksiMenu, { foreignKey: "id_menu" });
     }
   }
   Cuisine.init(
@@ -103,22 +106,16 @@ module.exports = (sequelize, DataTypes) => {
         },  
     },
 
-    authorId:
-    {
+    authorId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull  : {
-          args: true,
-          msg: "authorId makanan tidak boleh kosong"
-        },
-        notEmpty: {   
-          args: true,
-          msg: "authorId makanan tidak boleh kosong"
-        }, 
-        },  
+      allowNull: true,
     },
-    
+
+    isAvailable: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+
   }, {
     sequelize,
     modelName: 'Cuisine',

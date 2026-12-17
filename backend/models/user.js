@@ -1,79 +1,85 @@
-const {hashPassword} = require("../helpers/bcrypt");
+"use strict";
+const { Model } = require("sequelize");
+const { hashPassword } = require("../helpers/bcrypt");
 
-('use strict');
-const {
-  Model
-} = require('sequelize');
+const ROLE = ["admin", "kasir", "staff_operasional", "customer"];
+
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
     static associate(models) {
-      // define association here
-      User.hasMany(models.Cuisine, {
-        foreignKey: "authorId"
-      });
+      User.hasMany(models.Cuisine, { foreignKey: "authorId" });
+      User.hasOne(models.Karyawan, { foreignKey: "id_pengguna" });
+      User.hasOne(models.Pelanggan, { foreignKey: "id_pengguna" });
+      User.hasMany(models.RiwayatStok, { foreignKey: "id_pengguna" });
+    }
+
+    // Lapisan pengaman: password tidak pernah ikut terserialisasi ke JSON.
+    toJSON() {
+      const data = { ...this.get() };
+      delete data.password;
+      return data;
     }
   }
+
   User.init(
     {
-      username: DataTypes.STRING,
+      username: {
+        type: DataTypes.STRING,
+        unique: true,
+      },
+      fullName: DataTypes.STRING,
       email: {
         type: DataTypes.STRING,
         unique: true,
-        allowNull: false, 
+        allowNull: false,
         validate: {
-          isEmail: {
-            args: true,
-            msg: "harus dalam format email"
+          isEmail: { args: true, msg: "Format email tidak valid" },
+          notNull: { args: true, msg: "Email wajib diisi" },
+          notEmpty: { args: true, msg: "Email wajib diisi" },
         },
-          notNull  : {
-            args: true,
-            msg: "email tidak boleh kosong"
-        },
-          notEmpty: {
-            args: true,
-            msg: "email tidak boleh kosong"
-        },     
       },
-    },
-    password: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notNull: {
-          args: true,
-          msg: "password tidak boleh kosong"
+      password: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        validate: {
+          notNull: { args: true, msg: "Password wajib diisi" },
+          notEmpty: { args: true, msg: "Password wajib diisi" },
         },
-        notEmpty: {
-          args: true,
-          msg: "password tidak boleh kosong"
+      },
+      role: {
+        type: DataTypes.STRING,
+        defaultValue: "customer",
+        validate: {
+          isIn: { args: [ROLE], msg: "role tidak valid" },
         },
-        min: {
-          args: 5,
-          msg: "password minimal 5 karakter"
-        }
-      }
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: true,
+      },
+      phoneNumber: DataTypes.STRING,
+      address: DataTypes.STRING,
     },
-    role: {
-      type: DataTypes.STRING,
-      defaultValue: "staff"
-    },
-    phoneNumber: DataTypes.STRING,
-    address: DataTypes.STRING,
-  },
-  {
-    sequelize,
-    modelName: 'User',
-    hooks: {
-      beforeCreate: (data) => {
-        ((data.password = hashPassword(data.password)),
-        (data.role = "staff"));
-      }
+    {
+      sequelize,
+      modelName: "User",
+      defaultScope: {
+        attributes: { exclude: ["password"] },
+      },
+      scopes: {
+        withPassword: {
+          attributes: { include: ["password"] },
+        },
+      },
+      hooks: {
+        beforeCreate: (user) => {
+          user.password = hashPassword(user.password);
+        },
+        beforeUpdate: (user) => {
+          if (user.changed("password")) user.password = hashPassword(user.password);
+        },
+      },
     }
-  });
+  );
   return User;
 };
