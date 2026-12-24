@@ -126,7 +126,7 @@ No HP customer contoh: `081300000001` (Rizky) sampai `081300000005` (Yoga), sesu
 
 | Role | Menu |
 |---|---|
-| Admin | Dashboard dan prediksi menu/penjualan, Laporan transaksi, Rekap presensi dan denda (termasuk Jadwal Shift dan aturan absen WiFi), Kelola pengguna, Hak akses, Stok bahan baku, Voucher dan reward, Penanda event |
+| Admin | Dashboard dan prediksi menu/penjualan, Laporan transaksi, Rekap presensi dan denda (termasuk Jadwal Shift), Kelola pengguna, Hak akses, Stok bahan baku, Voucher dan reward, Penanda event |
 | Kasir | POS (pesanan masuk dari website dan pesanan langsung, pembayaran), Transaksi dan cetak struk, Presensi |
 | Staff operasional | Presensi, Lapor stok bahan baku |
 | Customer | Menu, Keranjang dan pesan, Status pesanan, Poin dan tukar poin, Akun |
@@ -156,7 +156,7 @@ Halaman yang bukan haknya harus tidak bisa dibuka. Coba ketik alamatnya langsung
    - Kalau muncul "Hari ini jadwalmu libur", pakai akun karyawan lain.
 5. **Admin** (`admin`): cek Dashboard (tekan **Perbarui** untuk melatih ulang prediksi), Laporan Transaksi, Rekap Presensi (absen Budi tadi harus muncul), dan Stok Bahan.
 
-Aturan "absen hanya dari WiFi kafe" bawaannya **mati**, jadi absen bisa dicoba dari mana saja. Pengaturannya ada di tab **Jaringan Absen** pada menu Rekap Presensi (admin).
+Absen bisa dicoba dari mana saja. Fitur "absen hanya dari WiFi kafe" sementara disembunyikan.
 
 ## 8. Kalau ada masalah
 
