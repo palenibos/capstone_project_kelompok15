@@ -54,25 +54,27 @@ export default function PoinPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-xl font-bold">Poin Loyalty</h1>
+    <div className="space-y-5 lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6 lg:space-y-0">
+      <h1 className="text-xl font-bold lg:col-span-2 lg:text-3xl">Poin Loyalty</h1>
       {gagal && (
-        <p role="alert" className="rounded-xl border border-kmc-danger/40 bg-kmc-danger/10 px-3 py-2 text-sm text-kmc-danger">
+        <p role="alert" className="rounded-xl border border-kmc-danger/40 bg-kmc-danger/10 px-3 py-2 text-sm text-kmc-danger lg:col-span-2">
           {gagal}
         </p>
       )}
-      <section className="rounded-3xl bg-gradient-to-br from-kmc-acc to-kmc-acc2 p-5 text-kmc-on">
-        <p className="text-sm font-semibold opacity-80">Saldo poin</p>
-        <p className="text-4xl font-extrabold">{data ? data.saldo.toLocaleString("id-ID") : "…"}</p>
-        <Link to="/poin/tukar" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-kmc-on px-4 py-2.5 text-sm font-bold text-kmc-acc">
-          <Gift size={16} /> Tukar Poin
-        </Link>
-      </section>
+      <div className="space-y-5">
+        <section className="rounded-3xl bg-gradient-to-br from-kmc-acc to-kmc-acc2 p-5 text-kmc-on">
+          <p className="text-sm font-semibold opacity-80">Saldo poin</p>
+          <p className="text-4xl font-extrabold">{data ? data.saldo.toLocaleString("id-ID") : "…"}</p>
+          <Link to="/poin/tukar" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-kmc-on px-4 py-2.5 text-sm font-bold text-kmc-acc">
+            <Gift size={16} /> Tukar Poin
+          </Link>
+        </section>
 
-      <p className="flex items-start gap-2 rounded-2xl border border-kmc-border bg-kmc-surface/60 p-3 text-xs text-kmc-muted">
-        <Info size={16} className="shrink-0 text-kmc-acc" />
-        Dapat 1 poin setiap {formatRupiah(data?.aturan.rupiah_per_poin || 25000)} dari total yang dibayar. Poin masuk setelah pembayaran dicatat di kasir.
-      </p>
+        <p className="flex items-start gap-2 rounded-2xl border border-kmc-border bg-kmc-surface/60 p-3 text-xs text-kmc-muted">
+          <Info size={16} className="shrink-0 text-kmc-acc" />
+          Dapat 1 poin setiap {formatRupiah(data?.aturan.rupiah_per_poin || 25000)} dari total yang dibayar. Poin masuk setelah pembayaran dicatat di kasir.
+        </p>
+      </div>
 
       <section>
         <h2 className="mb-2 text-base font-semibold">Riwayat Poin</h2>
