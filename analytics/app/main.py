@@ -4,10 +4,12 @@ POST /run      latih ulang model, simpan prediksi menu, forecasting, kebutuhan b
 GET  /metrics  MAE, RMSE, MAPE dari data uji (20% data terakhir) hasil run terakhir
 GET  /health   cek service hidup
 """
+import hmac
+import os
 import threading
 from datetime import date
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
@@ -17,6 +19,14 @@ from .pipeline import ALGORITMA_FORECAST, ALGORITMA_MENU, DataKurang, jalankan
 
 app = FastAPI(title="Analitik Kosan Mantan Coffee", version="1.0.0")
 _sedang_jalan = threading.Lock()
+
+
+def wajib_token(authorization: str | None = Header(None)):
+    """Bila ANALYTICS_TOKEN diisi (mis. saat di-hosting), /run dan /metrics hanya melayani pemanggil yang
+    mengirim header Authorization: Bearer <ANALYTICS_TOKEN>, yaitu backend. Kosong = tanpa pemeriksaan."""
+    token = os.getenv("ANALYTICS_TOKEN")
+    if token and not hmac.compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
+        raise HTTPException(401, "Token analitik tidak valid")
 
 
 class PermintaanRun(BaseModel):
@@ -31,7 +41,7 @@ def health():
     return {"status": "ok", "algoritma": {"prediksi_menu": ALGORITMA_MENU, "forecasting": ALGORITMA_FORECAST}}
 
 
-@app.post("/run")
+@app.post("/run", dependencies=[Depends(wajib_token)])
 def run(permintaan: PermintaanRun | None = None):
     permintaan = permintaan or PermintaanRun()
     if not _sedang_jalan.acquire(blocking=False):
@@ -63,7 +73,7 @@ def run(permintaan: PermintaanRun | None = None):
     }
 
 
-@app.get("/metrics")
+@app.get("/metrics", dependencies=[Depends(wajib_token)])
 def metrics():
     try:
         hasil = basis.evaluasi_terbaru(basis.engine())

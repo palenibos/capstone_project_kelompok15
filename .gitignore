@@ -8,3 +8,6 @@ dist/
 analytics/.venv/
 __pycache__/
 .pytest_cache/
+
+# Vercel CLI (bila dijalankan dari laptop)
+.vercel/

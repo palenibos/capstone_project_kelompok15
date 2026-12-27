@@ -16,6 +16,7 @@ const PoinController = require("../controllers/PoinController/PoinController");
 const RewardController = require("../controllers/RewardController/RewardController");
 const { PresensiController, RekapPresensiController, JadwalShiftController } = require("../controllers/PresensiController/PresensiController");
 const PengaturanController = require("../controllers/PengaturanController/PengaturanController");
+const { rutePerbaruiMalam } = require("../jobs/analitikMalam");
 const authentication = require("../middlewares/authentication.js");
 const authorize = require("../middlewares/authorize");
 
@@ -33,6 +34,9 @@ router.get("/category/:id", CategoryController.getCategoryById);
 
 router.post("/login", UserController.login);
 router.post("/register", UserController.register);
+
+// Dipanggil Cron Job Vercel tiap malam; dilindungi CRON_SECRET (lihat jobs/analitikMalam.js).
+router.get("/jadwal/analitik-malam", rutePerbaruiMalam);
 
 // --- PERLU LOGIN ---
 router.use(authentication);
