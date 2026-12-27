@@ -1,10 +1,17 @@
 [
   {
-    "nama_bahan": "Biji Kopi Arabika",
+    "nama_bahan": "Biji Kopi House Blend",
     "kategori_bahan": "Kopi",
     "satuan": "gram",
     "stok_saat_ini": 5000,
     "stok_minimum": 1000
+  },
+  {
+    "nama_bahan": "Biji Kopi Single Origin",
+    "kategori_bahan": "Kopi",
+    "satuan": "gram",
+    "stok_saat_ini": 2000,
+    "stok_minimum": 500
   },
   {
     "nama_bahan": "Susu Segar",
@@ -21,39 +28,74 @@
     "stok_minimum": 1000
   },
   {
-    "nama_bahan": "Bubuk Matcha",
-    "kategori_bahan": "Bubuk",
-    "satuan": "gram",
-    "stok_saat_ini": 1500,
-    "stok_minimum": 300
+    "nama_bahan": "Saus Karamel",
+    "kategori_bahan": "Sirup",
+    "satuan": "ml",
+    "stok_saat_ini": 12000,
+    "stok_minimum": 2000
   },
   {
-    "nama_bahan": "Bubuk Red Velvet",
+    "nama_bahan": "Bubuk Cokelat",
     "kategori_bahan": "Bubuk",
     "satuan": "gram",
-    "stok_saat_ini": 1200,
-    "stok_minimum": 300
+    "stok_saat_ini": 9000,
+    "stok_minimum": 1500
   },
   {
-    "nama_bahan": "Sirup Pandan",
+    "nama_bahan": "Sirup Hazelnut",
     "kategori_bahan": "Sirup",
     "satuan": "ml",
     "stok_saat_ini": 400,
     "stok_minimum": 500
   },
   {
-    "nama_bahan": "Croissant Beku",
-    "kategori_bahan": "Bakery",
-    "satuan": "pcs",
-    "stok_saat_ini": 8,
-    "stok_minimum": 20
+    "nama_bahan": "Sirup Buah",
+    "kategori_bahan": "Sirup",
+    "satuan": "ml",
+    "stok_saat_ini": 9000,
+    "stok_minimum": 1500
   },
   {
-    "nama_bahan": "Adonan Cookies",
-    "kategori_bahan": "Bakery",
+    "nama_bahan": "Sirup Pisang",
+    "kategori_bahan": "Sirup",
+    "satuan": "ml",
+    "stok_saat_ini": 9000,
+    "stok_minimum": 1500
+  },
+  {
+    "nama_bahan": "Sirup Mariposa",
+    "kategori_bahan": "Sirup",
+    "satuan": "ml",
+    "stok_saat_ini": 6000,
+    "stok_minimum": 1000
+  },
+  {
+    "nama_bahan": "Tahu Aci Beku",
+    "kategori_bahan": "Makanan Beku",
     "satuan": "pcs",
-    "stok_saat_ini": 60,
-    "stok_minimum": 20
+    "stok_saat_ini": 400,
+    "stok_minimum": 80
+  },
+  {
+    "nama_bahan": "Tahu Bakso Beku",
+    "kategori_bahan": "Makanan Beku",
+    "satuan": "pcs",
+    "stok_saat_ini": 720,
+    "stok_minimum": 120
+  },
+  {
+    "nama_bahan": "Churros Beku",
+    "kategori_bahan": "Makanan Beku",
+    "satuan": "pcs",
+    "stok_saat_ini": 40,
+    "stok_minimum": 80
+  },
+  {
+    "nama_bahan": "Saus Sambal",
+    "kategori_bahan": "Saus",
+    "satuan": "ml",
+    "stok_saat_ini": 10000,
+    "stok_minimum": 2000
   },
   {
     "nama_bahan": "Cup 16oz",

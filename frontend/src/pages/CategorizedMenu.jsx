@@ -93,7 +93,7 @@ export default function CategorizedMenu() {
           <input
             value={cari}
             onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari kopi, matcha, croissant…"
+            placeholder="Cari americano, v60, churros…"
             aria-label="Cari menu"
             className="w-full rounded-2xl border border-kmc-border bg-kmc-surface/70 py-3 pr-4 pl-10 text-sm outline-none placeholder:text-kmc-muted2/70 focus:border-kmc-acc"
           />

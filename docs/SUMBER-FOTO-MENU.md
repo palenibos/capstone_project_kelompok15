@@ -1,14 +1,25 @@
-# Sumber foto menu
+# Sumber menu dan foto menu
 
-Semua foto berasal dari Pexels dan dipakai di bawah [Lisensi Pexels](https://www.pexels.com/license/) (bebas dipakai dan diubah, tanpa wajib mencantumkan nama). Foto dipotong menjadi persegi 1000x1000.
+Daftar menu mengikuti website asli Kosan Mantan Coffee: https://kosan-mantan-coffee-orcin.vercel.app/ (halaman Our Menu dan Beranda, dibuka 27 Desember 2026). Semua foto dipotong menjadi persegi 1000x1000.
 
-| Menu | Foto asli | Catatan |
+| Menu | Harga | Foto |
 | --- | --- | --- |
-| Kopi Susu Gula Aren | https://www.pexels.com/photo/33166946/ | Aslinya es kopi susu biasa |
-| Caffe Latte | https://www.pexels.com/photo/35637617/ |  |
-| Americano | https://www.pexels.com/photo/28901490/ | Aslinya es kopi hitam |
-| Es Kopi Pandan | https://www.pexels.com/photo/30593915/ | Aslinya iced matcha latte; dipilih karena lapisan hijau di atas minuman susu mirip es kopi pandan |
-| Matcha Latte | https://www.pexels.com/photo/29156485/ |  |
-| Red Velvet Latte | https://www.pexels.com/photo/30694847/ | Aslinya beetroot latte; warna merah dan latte art-nya mirip red velvet latte |
-| Croissant Butter | https://www.pexels.com/photo/14252812/ |  |
-| Cookies Cokelat | https://www.pexels.com/photo/8700642/ |  |
+| Kopi Kenangan Mantan (Signature) | dari website | Pexels: https://www.pexels.com/photo/33166946/ |
+| Americano / Long Black | dari website | Pexels: https://www.pexels.com/photo/28901490/ |
+| Flavour Americano | perkiraan | Website asli kafe |
+| Jiwa Mantan Pisang | perkiraan | Website asli kafe |
+| V60 Single Origin Nusantara | dari website | Website asli kafe |
+| Japanese Iced Coffee | dari website | Pexels: https://www.pexels.com/photo/18997398/ |
+| Caramel Macchiato Velvet | dari website | Pexels: https://www.pexels.com/photo/15086187/ |
+| Dark Choco Hazelnut | dari website | Pexels: https://www.pexels.com/photo/11277040/ |
+| Mariposa | perkiraan | Website asli kafe |
+| Tahu Aci | perkiraan | Website asli kafe |
+| Tahu Bakso | perkiraan | Website asli kafe |
+| Churros | perkiraan | Website asli kafe |
+
+Catatan:
+
+- **Harga perkiraan.** Website asli hanya menampilkan enam sajian ini di Beranda tanpa harga. Ganti dengan harga sebenarnya di `backend/data/cuisine.json`, lalu jalankan `npm --prefix backend run db:reset`.
+- **Deskripsi, resep, dan stok bahan.** Deskripsi enam sajian itu ditulis dari posternya. Kategorinya, serta takaran resep dan stok bahan semua menu, adalah perkiraan karena tidak ada di website.
+- **Foto dari website kafe** milik Kosan Mantan Coffee dan dipakai untuk project ini saja; pastikan kafe mengizinkannya. Tulisan promo pada poster Flavour Americano, Mariposa, dan Tahu Aci dihapus; minumannya dan makanannya tidak diubah.
+- **Foto Pexels** dipakai karena website asli tidak memuat foto minuman tersebut. Lisensinya bebas dipakai tanpa wajib mencantumkan nama: https://www.pexels.com/license/.

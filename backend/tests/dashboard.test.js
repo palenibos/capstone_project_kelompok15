@@ -112,19 +112,19 @@ test("bila ada hasil analitik, dashboard menampilkannya mulai hari ini", async (
            SELECT CASE WHEN g::date = :ev THEN :idev END, g::date, 120, 4000000, now(), now(), now()
            FROM generate_series(:awal::date - 1, :awal::date + 30, '1 day') g`, { awal: hariIni, ev: ev.tgl, idev: ev.id_event });
   await q(`INSERT INTO forecast_bahan(id_forecast, id_bahan, perkiraan_kebutuhan, "createdAt", "updatedAt")
-           SELECT f.id_forecast, b.id_bahan, CASE WHEN b.nama_bahan = 'Sirup Pandan' THEN 100.25 ELSE 100 END, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Pandan')`);
+           SELECT f.id_forecast, b.id_bahan, CASE WHEN b.nama_bahan = 'Sirup Hazelnut' THEN 100.25 ELSE 100 END, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Hazelnut')`);
 
   const res = await request(app).get("/dashboard").set(auth(admin));
   expect(res.body.prediksi_menu.items).toHaveLength(5);
-  expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(108);
+  expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(112);
   expect(res.body.prediksi_menu.diperbarui).not.toBeNull();
   // Baris kemarin dan hari ke-31 dibuang: 30 hari mulai hari ini.
   expect(res.body.forecasting).toHaveLength(30);
   expect([res.body.forecasting[0].tanggal, res.body.forecasting.at(-1).tanggal]).toEqual([hariIni, tanggalWib(29)]);
   expect(res.body.forecasting.find((f) => f.tanggal === ev.tgl)?.event).toBe(ev.nama_event);
-  const pandan = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Pandan");
+  const hazelnut = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Hazelnut");
   // 7 hari × 100,25 ml = 701,75 -> dibulatkan ke atas menjadi 702 (tidak menampilkan pecahan pcs/gram)
-  expect(pandan).toMatchObject({ kebutuhan: 702, stok_saat_ini: 400, status: "restok" });
+  expect(hazelnut).toMatchObject({ kebutuhan: 702, stok_saat_ini: 400, status: "restok" });
   const susu = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Susu Segar");
   expect(susu.status).toBe("cukup");
 });

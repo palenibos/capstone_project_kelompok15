@@ -11,7 +11,7 @@ import { ambilUser } from "../utils/auth";
 import { formatRupiah } from "../utils/format";
 import toast from "react-hot-toast";
 
-const KATEGORI = ["Kopi", "Non-Kopi", "Makanan", "Snack"];
+const KATEGORI = ["Espresso Based", "Manual Brew", "Artisan Coffee & Non-Coffee", "Camilan"];
 
 export default function Homepage() {
   const user = ambilUser();
@@ -71,9 +71,9 @@ export default function Homepage() {
       )}
 
       <section className={unggulan ? "" : "lg:col-span-3"}>
-        <div className={`grid grid-cols-4 gap-2 lg:h-full lg:gap-4 ${unggulan ? "lg:grid-cols-2" : ""}`}>
+        <div className={`grid grid-cols-2 gap-2 lg:h-full lg:gap-4 ${unggulan ? "" : "lg:grid-cols-4"}`}>
           {KATEGORI.map((k) => (
-            <Link key={k} to={`/menu?kategori=${encodeURIComponent(k)}`} className="rounded-2xl border border-kmc-border bg-kmc-surface/70 py-3 text-center text-xs font-semibold hover:border-kmc-acc lg:flex lg:items-center lg:justify-center lg:py-6 lg:text-base">
+            <Link key={k} to={`/menu?kategori=${encodeURIComponent(k)}`} className="flex items-center justify-center rounded-2xl border border-kmc-border bg-kmc-surface/70 px-2 py-3 text-center text-xs font-semibold hover:border-kmc-acc lg:py-6 lg:text-base">
               {k}
             </Link>
           ))}

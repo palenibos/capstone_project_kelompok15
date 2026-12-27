@@ -1,5 +1,3 @@
-import { OPSI } from "./opsiMenu";
-
 function Grup({ judul, pilihan, nilai, onUbah }) {
   return (
     <fieldset>
@@ -23,11 +21,13 @@ function Grup({ judul, pilihan, nilai, onUbah }) {
   );
 }
 
-export default function PilihOpsi({ nilai, onUbah }) {
+// opsi: daftar dari opsiMenu(menu).
+export default function PilihOpsi({ opsi, nilai, onUbah }) {
   return (
     <div className="space-y-4">
-      <Grup judul="Suhu" pilihan={OPSI.suhu} nilai={nilai.suhu} onUbah={(suhu) => onUbah({ ...nilai, suhu })} />
-      <Grup judul="Gula" pilihan={OPSI.gula} nilai={nilai.gula} onUbah={(gula) => onUbah({ ...nilai, gula })} />
+      {opsi.map((o) => (
+        <Grup key={o.kunci} judul={o.judul} pilihan={o.pilihan} nilai={nilai[o.kunci]} onUbah={(p) => onUbah({ ...nilai, [o.kunci]: p })} />
+      ))}
     </div>
   );
 }

@@ -10,14 +10,18 @@ const JAM_TUTUP = 22;
 const TANGGAL_GAJIAN = new Set([25, 26, 27, 1, 2, 3]);
 
 const BOBOT_MENU = {
-  "Kopi Susu Gula Aren": 5,
-  "Es Kopi Pandan": 3,
-  "Caffe Latte": 3,
-  Americano: 2,
-  "Matcha Latte": 2,
-  "Croissant Butter": 2,
-  "Cookies Cokelat": 2,
-  "Red Velvet Latte": 1.5,
+  "Kopi Kenangan Mantan (Signature)": 5,
+  "Americano / Long Black": 4,
+  "Flavour Americano": 2,
+  "Jiwa Mantan Pisang": 3,
+  "V60 Single Origin Nusantara": 2,
+  "Japanese Iced Coffee": 2,
+  "Caramel Macchiato Velvet": 3,
+  "Dark Choco Hazelnut": 3,
+  Mariposa: 1.5,
+  "Tahu Aci": 2,
+  "Tahu Bakso": 1.5,
+  Churros: 1.5,
 };
 
 function mulberry32(seed) {
