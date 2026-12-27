@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { CircleUser, Coffee, Gift, House, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { CircleUser, Gift, House, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import LogoKafe from "../components/LogoKafe";
 import Avatar from "../components/internal/Avatar";
 import { useKeranjang, hitungTotal } from "../utils/keranjang";
 import { ambilUser } from "../utils/auth";
@@ -23,9 +24,7 @@ export default function CustomerLayout() {
       <div className="relative mx-auto min-h-screen max-w-[480px] bg-kmc-bg2/30 sm:border-x sm:border-kmc-border lg:max-w-none lg:border-x-0 lg:bg-transparent">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-kmc-border bg-kmc-bg1/90 px-4 py-3 backdrop-blur lg:px-[max(2rem,calc((100%-72rem)/2+2rem))]">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-kmc-acc text-kmc-on">
-              <Coffee size={19} strokeWidth={2.4} />
-            </span>
+            <LogoKafe className="size-9" />
             <span className="leading-tight">
               <span className="block text-sm font-bold">Kosan Mantan</span>
               <span className="block text-[10px] font-medium tracking-[0.25em] text-kmc-acc uppercase">Coffee</span>
