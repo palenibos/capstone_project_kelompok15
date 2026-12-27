@@ -7,6 +7,7 @@
     "test": "jest --runInBand",
     "dev": "npx nodemon app.js",
     "start": "node app.js",
+    "db:migrate": "sequelize-cli db:migrate",
     "db:setup": "sequelize-cli db:create && sequelize-cli db:migrate && sequelize-cli db:seed:all",
     "db:reset": "sequelize-cli db:drop && npm run db:setup"
   },

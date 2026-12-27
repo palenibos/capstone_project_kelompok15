@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BrainCircuit, CalendarDays, ChartColumn, ChartLine, ClipboardCheck, Clock, Gauge, Package, Receipt, RefreshCw, Trophy, Wallet } from "lucide-react";
+import { AlertTriangle, BrainCircuit, CalendarDays, ChartColumn, ChartLine, ClipboardCheck, Clock, Gauge, Package, Receipt, RefreshCw, Trophy, Wallet } from "lucide-react";
 import toast from "react-hot-toast";
 import Badge from "../../components/internal/Badge";
 import Button from "../../components/internal/Button";
@@ -66,6 +66,22 @@ function EvaluasiModel({ evaluasi }) {
                   <dd className="font-bold text-kmc-acc">{e.mape == null ? "–" : `${formatAngka(e.mape)}%`}</dd>
                 </div>
               </dl>
+              {e.mape_pembanding != null && (() => {
+                const selisih = e.mape == null ? null : Math.round((e.mape_pembanding - e.mape) * 100) / 100;
+                return (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-kmc-border/70 bg-kmc-bg2/50 px-2.5 py-1.5 text-xs">
+                    <span className="text-kmc-muted2">
+                      Pembanding (baseline): <span className="font-semibold text-white">{formatAngka(e.mape_pembanding)}%</span>
+                    </span>
+                    {selisih != null && selisih > 0 && (
+                      <span className="font-semibold text-kmc-success">galat {formatAngka(selisih)} poin lebih kecil</span>
+                    )}
+                    {selisih != null && selisih <= 0 && (
+                      <span className="font-semibold text-kmc-danger">galat {formatAngka(Math.abs(selisih))} poin lebih besar</span>
+                    )}
+                  </div>
+                );
+              })()}
               <p className="mt-3 text-xs text-kmc-muted2">
                 Latih {e.jumlah_latih} hari · uji {e.jumlah_uji} hari
               </p>
@@ -74,7 +90,7 @@ function EvaluasiModel({ evaluasi }) {
         })}
       </div>
       <p className="mt-3 text-xs text-kmc-muted2">
-        Data {tglPendek(data_mulai)} – {tglPendek(data_selesai)}, dibagi 80% latih dan 20% uji berdasarkan waktu. Kriteria MAPE:
+        Data {tglPendek(data_mulai)} – {tglPendek(data_selesai)}, dibagi 80% latih dan 20% uji berdasarkan waktu. Pembanding = rata-rata sederhana 28 hari sebelumnya. Kriteria MAPE:
         di bawah 10% sangat baik, 10–20% baik, 20–50% cukup (Lewis, 1982). · Diperbarui {formatWaktu(evaluasi.diperbarui)}
       </p>
     </>
@@ -84,6 +100,7 @@ function EvaluasiModel({ evaluasi }) {
 export default function Dashboard() {
   const [tanggal, setTanggal] = useState(hariIniWib);
   const [data, setData] = useState(null);
+  const [stokAlert, setStokAlert] = useState([]);
   const [periode, setPeriode] = useState(7);
   const [versi, setVersi] = useState(0); // naik setelah model diperbarui agar data dimuat ulang
   const [memperbarui, setMemperbarui] = useState(false);
@@ -91,11 +108,14 @@ export default function Dashboard() {
 
   useEffect(() => {
     let aktif = true;
-    api
-      .get("/dashboard", { params: { tanggal } })
-      .then(({ data: d }) => {
+    Promise.all([
+      api.get("/dashboard", { params: { tanggal } }),
+      api.get("/notifikasi/stok").catch(() => ({ data: [] })),
+    ])
+      .then(([{ data: d }, { data: s }]) => {
         if (!aktif) return;
         setData(d);
+        setStokAlert(Array.isArray(s) ? s : []);
         setGagal("");
       })
       .catch((e) => {
@@ -180,6 +200,45 @@ export default function Dashboard() {
         <StatCard icon={ChartColumn} label="Rata-rata per Transaksi" nilai={formatRupiah(r.rata_rata.nilai)} persen={r.rata_rata.persen} />
         <StatCard icon={Clock} label="Karyawan Terlambat" nilai={`${r.terlambat_hari_ini} orang`} catatan={`Denda bulan ini ${formatRupiah(r.denda_bulan_ini)}`} />
       </div>
+
+      {stokAlert.length > 0 && (() => {
+        const jumlahHabis = stokAlert.filter((b) => b.status === "habis").length;
+        const jumlahMenipis = stokAlert.filter((b) => b.status === "menipis").length;
+        return (
+          <section className="flex flex-col gap-3 rounded-2xl border border-kmc-danger/45 bg-kmc-danger/10 p-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-kmc-danger/20 text-kmc-danger">
+                <AlertTriangle size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">
+                  Peringatan Stok Minimum ({stokAlert.length} bahan perlu perhatian)
+                </p>
+                <p className="text-xs text-kmc-muted">
+                  {jumlahHabis > 0 && <span className="font-semibold text-kmc-danger">{jumlahHabis} habis</span>}
+                  {jumlahHabis > 0 && jumlahMenipis > 0 && " · "}
+                  {jumlahMenipis > 0 && <span className="font-semibold text-kmc-acc">{jumlahMenipis} menipis</span>}
+                  {" — "}segera restok bahan yang mencapai batas minimum.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {stokAlert.slice(0, 5).map((b) => (
+                    <Badge key={b.id_bahan} variant={b.status === "habis" ? "danger" : "warning"}>
+                      {b.nama_bahan}: {formatAngka(b.stok_saat_ini)} {b.satuan}
+                    </Badge>
+                  ))}
+                  {stokAlert.length > 5 && <Badge variant="neutral">+{stokAlert.length - 5} lainnya</Badge>}
+                </div>
+              </div>
+            </div>
+            <Link
+              to="/admin/stok"
+              className="shrink-0 rounded-xl bg-kmc-acc px-4 py-2 text-center text-xs font-bold text-kmc-on transition hover:brightness-105"
+            >
+              Kelola Stok →
+            </Link>
+          </section>
+        );
+      })()}
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Card

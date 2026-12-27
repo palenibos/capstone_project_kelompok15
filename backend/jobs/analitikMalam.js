@@ -1,9 +1,10 @@
-// Pembaruan model analitik otomatis tiap malam (setelah kafe tutup pukul 22.00 WIB), sehingga
-// penjualan hari itu ikut dipakai dan prediksi dimulai besok (lihat permintaanRun di helpers/analitik.js).
+// Pembaruan model analitik otomatis tiap malam (pukul 00.30 WIB, setelah kafe tutup 23.00/00.00 WIB),
+// sehingga seluruh penjualan hari sebelumnya (termasuk transaksi malam akhir pekan) ikut dipakai
+// dan prediksi dimulai hari berjalan (lihat permintaanRun di helpers/analitik.js).
 const cron = require("node-cron");
 const { jalankanAnalitik } = require("../helpers/analitik");
 
-const JADWAL_BAWAAN = "30 23 * * *";
+const JADWAL_BAWAAN = "30 0 * * *";
 
 async function perbaruiMalam(log = console) {
   try {
@@ -16,7 +17,7 @@ async function perbaruiMalam(log = console) {
   }
 }
 
-// ANALYTICS_CRON: ekspresi cron dalam WIB (default 23.30), atau "off" untuk mematikan.
+// ANALYTICS_CRON: ekspresi cron dalam WIB (default 00.30), atau "off" untuk mematikan.
 function jadwalkanAnalitik(jadwal = process.env.ANALYTICS_CRON || JADWAL_BAWAAN, log = console) {
   if (jadwal === "off") return null;
   if (!cron.validate(jadwal)) {

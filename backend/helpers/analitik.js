@@ -2,18 +2,20 @@
 const waktu = require("./waktu");
 const tanggalWib = require("./tanggalWib");
 
-const JAM_TUTUP = 22; // kafe tutup 22.00 WIB
+const JAM_TUTUP = 23; // Senin-Jumat tutup 23.00 WIB; Sabtu-Minggu tutup 00.00, yaitu saat tanggal berganti
 const URL_BAWAAN = "http://localhost:8000";
 const BATAS_WAKTU_BAWAAN = 120000; // melatih model biasanya beberapa detik; beri ruang untuk data besar
 
 const gagal = (status, message) => ({ name: "LayananAnalitik", status, message });
 
 // Service memakai data sampai sehari sebelum `hari_ini` dan memprediksi mulai `hari_ini`.
-// Sebelum kafe tutup, penjualan hari ini belum lengkap: biarkan service memakai hari ini (data sampai kemarin).
-// Setelah tutup, penjualan hari ini sudah lengkap: kirim besok agar data hari ini ikut dipakai.
+// Selama kafe buka, penjualan hari ini belum lengkap: biarkan service memakai hari ini (data sampai kemarin).
+// Setelah tutup di hari kerja (23.00-23.59 WIB): kirim besok agar data hari ini ikut dipakai.
+// Jadwal malam berjalan 00.30 WIB, saat tanggal sudah berganti, jadi datanya selalu lengkap sampai kemarin.
 function permintaanRun(sekarang = waktu.sekarang()) {
-  const jamWib = new Date(sekarang.getTime() + 7 * 3600 * 1000).getUTCHours();
-  return jamWib >= JAM_TUTUP ? { hari_ini: tanggalWib(1, sekarang) } : {};
+  const wib = new Date(sekarang.getTime() + 7 * 3600 * 1000);
+  const akhirPekan = [0, 6].includes(wib.getUTCDay());
+  return !akhirPekan && wib.getUTCHours() >= JAM_TUTUP ? { hari_ini: tanggalWib(1, sekarang) } : {};
 }
 
 async function jalankanAnalitik() {

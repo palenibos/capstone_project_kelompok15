@@ -45,12 +45,12 @@ Kode status `/run`: 200 berhasil; 409 bila pembaruan lain masih berjalan; 422 bi
 Backend memanggil `POST /run` dengan dua cara:
 
 - **Tombol "Perbarui"** di dashboard admin, lewat `POST /analitik/perbarui` di backend.
-- **Otomatis tiap malam** pukul 23.30 WIB (node-cron), setelah kafe tutup.
+- **Otomatis tiap malam** pukul 00.30 WIB (node-cron), setelah kafe tutup (23.00 weekday / 00.00 weekend).
 
 Pengaturannya di `backend/.env`:
 
 - `ANALYTICS_URL`: alamat service, default `http://localhost:8000`.
-- `ANALYTICS_CRON`: jadwal pembaruan otomatis, default `30 23 * * *`; isi `off` untuk mematikan.
+- `ANALYTICS_CRON`: jadwal pembaruan otomatis, default `30 0 * * *`; isi `off` untuk mematikan.
 - `ANALYTICS_TIMEOUT_MS`: batas waktu tunggu, default 120000.
 
 ## Cara kerja model

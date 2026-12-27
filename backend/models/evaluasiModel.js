@@ -12,6 +12,7 @@ module.exports = (sequelize, DataTypes) => {
       mae: { type: DataTypes.DECIMAL(14, 2), allowNull: false },
       rmse: { type: DataTypes.DECIMAL(14, 2), allowNull: false },
       mape: { type: DataTypes.DECIMAL(7, 2) },
+      mape_pembanding: { type: DataTypes.DECIMAL(7, 2) },
       jumlah_latih: { type: DataTypes.INTEGER, allowNull: false },
       jumlah_uji: { type: DataTypes.INTEGER, allowNull: false },
       data_mulai: { type: DataTypes.DATEONLY, allowNull: false },
