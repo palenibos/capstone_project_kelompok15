@@ -143,6 +143,24 @@ Remove-Item Env:DATABASE_URL
 
 Setelah ini, setiap kali ada perubahan yang digabung ke `main`, ketiga project otomatis di-deploy ulang.
 
+## Memperbarui aplikasi yang sudah online
+
+Deploy ulang otomatis hanya memperbarui kode, bukan database. Kalau perubahannya memuat berkas baru di `backend/migrations`, ambil `main` terbaru di laptop dengan `git pull`, lalu jalankan ini. Data yang sudah ada tidak terhapus:
+
+```powershell
+$env:DATABASE_URL='postgresql://...'
+```
+
+```powershell
+npm --prefix backend run db:online:siapkan
+```
+
+```powershell
+Remove-Item Env:DATABASE_URL
+```
+
+Kalau yang berubah data contohnya, misalnya daftar menu, pakai `db:online:ulang` seperti di bagian berikut.
+
 ## Menyegarkan data sebelum demo
 
 Riwayat transaksi contoh berakhir di hari langkah 3 dijalankan. Untuk mengulang data sampai hari ini, gunakan perintah ini. **Semua data di database online akan dihapus**, termasuk pesanan atau presensi yang dibuat saat uji coba:
@@ -168,7 +186,7 @@ Lalu tekan **Perbarui** di Dashboard.
 
 ## Batasan paket gratis
 
-- **Jadwal malam:** Cron Job di paket Hobby berjalan sekali sehari, dengan waktu yang bisa meleset dalam rentang satu jam, yaitu antara 23.00 dan 23.59 WIB.
+- **Jadwal malam:** Cron Job di paket Hobby berjalan sekali sehari, dengan waktu yang bisa meleset dalam rentang satu jam, yaitu antara 00.00 dan 00.59 WIB. Saat itu kafe sudah tutup dan tanggal sudah berganti, jadi penjualan hari sebelumnya ikut dipakai secara lengkap. Jadwalnya diatur di `backend/vercel.json` dalam waktu UTC (17.30 UTC = 00.30 WIB).
 - **Jeda awal:** service analitik dan database Neon "tidur" setelah tidak dipakai. Permintaan pertama sesudahnya bisa lebih lambat beberapa detik.
 
 ## Kalau ada masalah
@@ -182,6 +200,7 @@ Lalu tekan **Perbarui** di Dashboard.
 | Backend error 500, atau `/menu` kosong atau error | Langkah 3 belum dijalankan, atau `DATABASE_URL` di backend berbeda dengan yang dipakai di langkah 3 |
 | `db:online:siapkan`: "DATABASE_URL belum diisi" | Perintah `$env:DATABASE_URL=...` belum dijalankan di **terminal yang sama** |
 | `db:online:siapkan`: `ETIMEDOUT` / `ECONNREFUSED` | Jaringan (mis. WiFi kampus) memblokir koneksi database. Coba pakai hotspot HP |
+| Setelah pembaruan, dashboard error padahal halaman lain normal | Migrasi baru belum dijalankan di database online. Lihat *Memperbarui aplikasi yang sudah online* |
 | Halaman 404 saat di-refresh | Root Directory project frontend bukan `frontend` |
 
 Setiap kali mengubah Environment Variables, perubahannya baru berlaku setelah **Redeploy** (tab **Deployments** → titik tiga pada deployment terbaru → **Redeploy**).

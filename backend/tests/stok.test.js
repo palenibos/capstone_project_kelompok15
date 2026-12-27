@@ -30,16 +30,18 @@ afterAll(async () => {
 describe("menu dan kategori (publik)", () => {
   test("GET /categories membalas 4 kategori", async () => {
     const res = await request(app).get("/categories");
-    expect(res.body.map((c) => c.name)).toEqual(["Kopi", "Non-Kopi", "Makanan", "Snack"]);
+    expect(res.body.map((c) => c.name)).toEqual(["Espresso Based", "Manual Brew", "Artisan Coffee & Non-Coffee", "Camilan"]);
   });
 
   test("GET /menu menyertakan kategori dan status tersedia, bisa difilter dan dicari", async () => {
     const semua = (await request(app).get("/menu")).body;
-    expect(semua[0]).toMatchObject({ name: "Kopi Susu Gula Aren", isAvailable: true, Category: { name: "Kopi" } });
-    const snack = (await request(app).get("/menu?kategori=Snack")).body;
-    expect(snack.map((m) => m.name)).toEqual(["Cookies Cokelat"]);
-    const latte = (await request(app).get("/menu?cari=latte")).body;
-    expect(latte.map((m) => m.name).sort()).toEqual(["Caffe Latte", "Matcha Latte", "Red Velvet Latte"]);
+    expect(semua[0]).toMatchObject({ name: "Kopi Kenangan Mantan (Signature)", isAvailable: true, Category: { name: "Espresso Based" } });
+    const camilan = (await request(app).get("/menu?kategori=Camilan")).body;
+    expect(camilan.map((m) => m.name).sort()).toEqual(["Churros", "Tahu Aci", "Tahu Bakso"]);
+    const artisan = (await request(app).get(`/menu?kategori=${encodeURIComponent("Artisan Coffee & Non-Coffee")}`)).body;
+    expect(artisan.map((m) => m.name).sort()).toEqual(["Caramel Macchiato Velvet", "Dark Choco Hazelnut", "Mariposa"]);
+    const americano = (await request(app).get("/menu?cari=americano")).body;
+    expect(americano.map((m) => m.name).sort()).toEqual(["Americano / Long Black", "Flavour Americano"]);
   });
 });
 
@@ -52,7 +54,7 @@ describe("staff operasional: lapor stok", () => {
   test("GET /stok membalas daftar bahan tanpa data lain", async () => {
     const res = await request(app).get("/stok").set(auth(staff));
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(10);
+    expect(res.body).toHaveLength(16);
     expect(Object.keys(res.body[0]).sort()).toEqual(["id_bahan", "kategori_bahan", "nama_bahan", "satuan", "stok_saat_ini"]);
   });
 
@@ -81,17 +83,17 @@ describe("staff operasional: lapor stok", () => {
   });
 
   test("stok habis membuat menu tidak tersedia, dan tersedia lagi setelah bahan masuk", async () => {
-    const id = await idBahan("Croissant Beku");
+    const id = await idBahan("Churros Beku");
     await request(app).post("/stok/laporan").set(auth(staff)).send({ items: [{ id_bahan: id, sisa_stok: 0 }] });
-    expect(await tersedia("Croissant Butter")).toBe(false);
-    expect(await tersedia("Cookies Cokelat")).toBe(true);
-    const menu = (await request(app).get("/menu?cari=croissant")).body;
+    expect(await tersedia("Churros")).toBe(false);
+    expect(await tersedia("Tahu Aci")).toBe(true);
+    const menu = (await request(app).get("/menu?cari=churros")).body;
     expect(menu[0].isAvailable).toBe(false);
 
-    const res = await request(app).post(`/bahan-baku/${id}/masuk`).set(auth(admin)).send({ jumlah: 30, keterangan: "Supplier Roti Jaya" });
+    const res = await request(app).post(`/bahan-baku/${id}/masuk`).set(auth(admin)).send({ jumlah: 30, keterangan: "Supplier Makanan Beku" });
     expect(res.status).toBe(201);
-    expect(await stok("Croissant Beku")).toBe(30);
-    expect(await tersedia("Croissant Butter")).toBe(true);
+    expect(await stok("Churros Beku")).toBe(30);
+    expect(await tersedia("Churros")).toBe(true);
   });
 });
 
@@ -102,8 +104,8 @@ describe("admin: stok bahan", () => {
 
   test("GET /bahan-baku membalas status dan laporan terakhir", async () => {
     const res = await request(app).get("/bahan-baku").set(auth(admin));
-    const pandan = res.body.find((b) => b.nama_bahan === "Sirup Pandan");
-    expect(pandan).toMatchObject({ status: "menipis", stok_saat_ini: 400, stok_minimum: 500 });
+    const hazelnut = res.body.find((b) => b.nama_bahan === "Sirup Hazelnut");
+    expect(hazelnut).toMatchObject({ status: "menipis", stok_saat_ini: 400, stok_minimum: 500 });
     const susu = res.body.find((b) => b.nama_bahan === "Susu Segar");
     expect(susu.status).toBe("aman");
     expect(susu.laporan_terakhir).toMatchObject({ pelapor: "Budi Santoso" });
@@ -111,7 +113,7 @@ describe("admin: stok bahan", () => {
 
   test("GET /notifikasi/stok membalas bahan yang menipis atau habis", async () => {
     const res = await request(app).get("/notifikasi/stok").set(auth(admin));
-    expect(res.body.map((b) => b.nama_bahan)).toContain("Sirup Pandan");
+    expect(res.body.map((b) => b.nama_bahan)).toContain("Sirup Hazelnut");
     expect(res.body.every((b) => b.stok_saat_ini <= b.stok_minimum)).toBe(true);
   });
 
@@ -142,7 +144,7 @@ describe("admin: stok bahan", () => {
   });
 
   test("riwayat stok per bahan, terbaru dulu", async () => {
-    const id = await idBahan("Croissant Beku");
+    const id = await idBahan("Churros Beku");
     const res = await request(app).get(`/bahan-baku/${id}/riwayat`).set(auth(admin));
     expect(res.body[0]).toMatchObject({ jenis_perubahan: "masuk", jumlah: 30, stok_sebelum: 0, stok_sesudah: 30, pelapor: "Admin Kafe" });
     expect(res.body.at(-1).keterangan).toBe("Stok awal");
@@ -150,16 +152,16 @@ describe("admin: stok bahan", () => {
 
   test("tambah dan ubah bahan baku", async () => {
     const res = await request(app).post("/bahan-baku").set(auth(admin))
-      .send({ nama_bahan: "Sirup Hazelnut", kategori_bahan: "Sirup", satuan: "ml", stok_saat_ini: 1000, stok_minimum: 300 });
+      .send({ nama_bahan: "Sirup Vanila", kategori_bahan: "Sirup", satuan: "ml", stok_saat_ini: 1000, stok_minimum: 300 });
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ nama_bahan: "Sirup Hazelnut", stok_saat_ini: 1000, status: "aman" });
+    expect(res.body).toMatchObject({ nama_bahan: "Sirup Vanila", stok_saat_ini: 1000, status: "aman" });
     const ubah = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ stok_minimum: 1500 });
     expect(ubah.body).toMatchObject({ stok_minimum: 1500, status: "menipis" });
-    const dup = await request(app).post("/bahan-baku").set(auth(admin)).send({ nama_bahan: "Sirup Hazelnut", satuan: "ml" });
+    const dup = await request(app).post("/bahan-baku").set(auth(admin)).send({ nama_bahan: "Sirup Vanila", satuan: "ml" });
     expect([dup.status, dup.body.message]).toEqual([400, "Nama bahan sudah ada"]);
     const ganti = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ nama_bahan: "susu segar" });
     expect([ganti.status, ganti.body.message]).toEqual([400, "Nama bahan sudah ada"]);
-    const sama = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ nama_bahan: "Sirup hazelnut" });
-    expect([sama.status, sama.body.nama_bahan]).toEqual([200, "Sirup hazelnut"]);
+    const sama = await request(app).put(`/bahan-baku/${res.body.id_bahan}`).set(auth(admin)).send({ nama_bahan: "Sirup vanila" });
+    expect([sama.status, sama.body.nama_bahan]).toEqual([200, "Sirup vanila"]);
   });
 });

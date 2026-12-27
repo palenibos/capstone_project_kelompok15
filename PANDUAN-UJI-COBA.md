@@ -126,8 +126,8 @@ No HP customer contoh: `081300000001` (Rizky) sampai `081300000005` (Yoga), sesu
 
 | Role | Menu |
 |---|---|
-| Admin | Dashboard dan prediksi menu/penjualan, Laporan transaksi, Rekap presensi dan denda (termasuk Jadwal Shift), Kelola pengguna, Hak akses, Stok bahan baku, Voucher dan reward, Penanda event |
-| Kasir | POS (pesanan masuk dari website dan pesanan langsung, pembayaran), Transaksi dan cetak struk, Presensi |
+| Admin | Dashboard dan prediksi menu/penjualan, Notifikasi stok (lonceng di kanan atas), Laporan transaksi, Rekap presensi dan denda (termasuk Jadwal Shift), Kelola pengguna, Hak akses, Stok bahan baku, Voucher dan reward, Penanda event |
+| Kasir | POS (pesanan masuk dari website dan pesanan langsung, pembayaran), Transaksi per tanggal dan cetak struk, Presensi |
 | Staff operasional | Presensi, Lapor stok bahan baku |
 | Customer | Menu, Keranjang dan pesan, Status pesanan, Poin dan tukar poin, Akun |
 
@@ -170,6 +170,8 @@ Absen bisa dicoba dari mana saja. Fitur "absen hanya dari WiFi kafe" sementara d
 | Dashboard menampilkan "Service analitik tidak aktif" | Langkah 2 bagian analitik belum dijalankan. Selesaikan, lalu jalankan ulang `npm run dev` |
 | `'concurrently' is not recognized` | Jalankan ulang `npm run install:all` dari folder utama |
 | `EADDRINUSE` / port 3000 atau 5173 sudah dipakai | Masih ada `npm run dev` lain yang berjalan. Tutup terminal itu dulu |
+| Setelah `git pull`, dashboard admin error | Ada perubahan tabel. Jalankan `npm --prefix backend run db:migrate` (data tidak terhapus), lalu jalankan ulang `npm run dev` |
+| Setelah `git pull`, menu masih yang lama | Jalankan `npm --prefix backend run db:reset` |
 | Data transaksi atau prediksi terlihat sudah lama | Jalankan `npm --prefix backend run db:reset` |
 
 ## 9. Kalau mau mengubah kode

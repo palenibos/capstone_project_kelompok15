@@ -1,65 +1,97 @@
 [
   {
-    "name": "Kopi Susu Gula Aren",
-    "description": "Espresso, susu segar, dan gula aren cair. Menu andalan Kosan Mantan.",
-    "price": 22000,
-    "imgUrl": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600",
-    "categoryId": 1,
-    "authorId": 1
-  },
-  {
-    "name": "Caffe Latte",
-    "description": "Espresso dengan susu segar yang lembut dan sedikit busa.",
-    "price": 27000,
-    "imgUrl": "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?w=600",
-    "categoryId": 1,
-    "authorId": 1
-  },
-  {
-    "name": "Americano",
-    "description": "Espresso dengan air, ringan dan tanpa gula.",
-    "price": 20000,
-    "imgUrl": "https://images.unsplash.com/photo-1504630083234-14187a9df0f5?w=600",
-    "categoryId": 1,
-    "authorId": 1
-  },
-  {
-    "name": "Es Kopi Pandan",
-    "description": "Kopi susu dingin dengan sirup pandan yang wangi.",
+    "name": "Kopi Kenangan Mantan (Signature)",
+    "description": "Espresso house blend, susu segar creamy, dan gula aren organik.",
     "price": 24000,
-    "imgUrl": "https://images.unsplash.com/photo-1717398804885-a6c22b3e5c2f?w=600",
+    "imgUrl": "/foto-menu/kopi-kenangan-mantan.jpg",
     "categoryId": 1,
     "authorId": 1
   },
   {
-    "name": "Matcha Latte",
-    "description": "Matcha Jepang dengan susu segar, tanpa kopi.",
-    "price": 27000,
-    "imgUrl": "https://images.unsplash.com/photo-1766426910014-63a302fa137e?w=600",
-    "categoryId": 2,
+    "name": "Americano / Long Black",
+    "description": "Ekstraksi espresso murni dengan air panas/dingin yang clean dan aromatic.",
+    "price": 20000,
+    "imgUrl": "/foto-menu/americano.jpg",
+    "categoryId": 1,
     "authorId": 1
   },
   {
-    "name": "Red Velvet Latte",
-    "description": "Minuman red velvet manis dengan susu segar.",
+    "name": "Flavour Americano",
+    "description": "Americano dingin dengan tiga pilihan rasa: Aplicano, Bluecano, dan Cranberrycano.",
+    "price": 25000,
+    "imgUrl": "/foto-menu/flavour-americano.jpg",
+    "categoryId": 1,
+    "authorId": 1
+  },
+  {
+    "name": "Jiwa Mantan Pisang",
+    "description": "Racikan manis rasa pisang dari Jiwa Mantan Series.",
     "price": 26000,
-    "imgUrl": "https://images.unsplash.com/photo-1787099812023-c9636ca620dc?w=600",
+    "imgUrl": "/foto-menu/jiwa-mantan-pisang.jpg",
+    "categoryId": 1,
+    "authorId": 1
+  },
+  {
+    "name": "V60 Single Origin Nusantara",
+    "description": "Diseduh manual dengan teknik pour-over untuk menonjolkan karakter floral & fruity.",
+    "price": 28000,
+    "imgUrl": "/foto-menu/v60-single-origin.jpg",
     "categoryId": 2,
     "authorId": 1
   },
   {
-    "name": "Croissant Butter",
-    "description": "Croissant mentega yang renyah, dipanggang setiap hari.",
-    "price": 22000,
-    "imgUrl": "https://images.unsplash.com/photo-1691480162735-9b91238080f6?w=600",
+    "name": "Japanese Iced Coffee",
+    "description": "Diseduh langsung di atas es untuk menjaga aroma dan kejelasan rasa biji kopi.",
+    "price": 28000,
+    "imgUrl": "/foto-menu/japanese-iced-coffee.jpg",
+    "categoryId": 2,
+    "authorId": 1
+  },
+  {
+    "name": "Caramel Macchiato Velvet",
+    "description": "Perpaduan espresso pekat, steamed milk lembut, dan saus karamel buatan sendiri.",
+    "price": 29000,
+    "imgUrl": "/foto-menu/caramel-macchiato-velvet.jpg",
     "categoryId": 3,
     "authorId": 1
   },
   {
-    "name": "Cookies Cokelat",
-    "description": "Cookies cokelat chip yang lembut di tengah.",
-    "price": 15000,
-    "imgUrl": "https://images.unsplash.com/photo-1598795012844-269d46d6a0f8?w=600",
+    "name": "Dark Choco Hazelnut",
+    "description": "Cokelat pekat dengan aroma kacang hazelnut panggang yang mewah.",
+    "price": 26000,
+    "imgUrl": "/foto-menu/dark-choco-hazelnut.jpg",
+    "categoryId": 3,
+    "authorId": 1
+  },
+  {
+    "name": "Mariposa",
+    "description": "Mocktail creamy berlapis warna ungu dengan hiasan lemon kering dan rosemary.",
+    "price": 28000,
+    "imgUrl": "/foto-menu/mariposa.jpg",
+    "categoryId": 3,
+    "authorId": 1
+  },
+  {
+    "name": "Tahu Aci",
+    "description": "Tahu goreng isi aci, disajikan hangat dengan saus cocol pedas.",
+    "price": 18000,
+    "imgUrl": "/foto-menu/tahu-aci.jpg",
+    "categoryId": 4,
+    "authorId": 1
+  },
+  {
+    "name": "Tahu Bakso",
+    "description": "Tahu goreng isi bakso, disajikan hangat dengan saus cocol pedas.",
+    "price": 20000,
+    "imgUrl": "/foto-menu/tahu-bakso.jpg",
+    "categoryId": 4,
+    "authorId": 1
+  },
+  {
+    "name": "Churros",
+    "description": "Churros renyah bertabur gula halus dengan saus cocol creamy.",
+    "price": 20000,
+    "imgUrl": "/foto-menu/churros.jpg",
     "categoryId": 4,
     "authorId": 1
   }

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Coffee, LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
+import LogoKafe from "../components/LogoKafe";
 import Avatar from "../components/internal/Avatar";
+import NotifikasiStok from "../components/internal/NotifikasiStok";
 import api from "../utils/axios";
 import { ambilUser, perbaruiUser, hapusSesi, berandaUntuk, LABEL_ROLE } from "../utils/auth";
 import { MENU_INTERNAL } from "./menuInternal";
@@ -45,9 +47,7 @@ export default function InternalLayout() {
   const sidebar = (
     <aside className="flex h-full w-64 flex-col bg-kmc-sidebar">
       <div className="flex items-center gap-3 border-b border-kmc-border px-5 py-6">
-        <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-kmc-acc text-kmc-on shadow-lg shadow-kmc-acc/20">
-          <Coffee size={22} strokeWidth={2.4} />
-        </span>
+        <LogoKafe className="size-11" />
         <div className="leading-tight">
           <p className="text-[15px] font-bold text-white">Kosan Mantan</p>
           <p className="text-[11px] font-medium tracking-[0.2em] text-kmc-acc uppercase">Coffee</p>
@@ -118,6 +118,7 @@ export default function InternalLayout() {
           </div>
           <div className="flex items-center gap-4">
             <p className="hidden text-sm text-kmc-muted md:block">{formatTanggal()}</p>
+            {user?.role === "admin" && <NotifikasiStok />}
             <div className="flex items-center gap-2.5">
               <Avatar nama={nama} size={36} />
               <div className="hidden leading-tight sm:block">

@@ -12,6 +12,10 @@ import api, { pesanError } from "../../utils/axios";
 import { unduhCsv } from "../../utils/csv";
 import { formatRupiah } from "../../utils/format";
 
+// Fitur "absen hanya dari WiFi kafe" disembunyikan dulu karena belum dipakai.
+// Ubah ke true untuk menampilkan tab "Jaringan Absen" lagi.
+const TAMPILKAN_JARINGAN_ABSEN = false;
+
 const bulanIni = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
 const jamPendek = (j) => (j ? j.slice(0, 5).replace(":", ".") : "-");
 const tgl = (t) => new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${t}T00:00:00Z`));
@@ -46,6 +50,20 @@ export default function RekapPresensi() {
   const [detail, setDetail] = useState(null);
   const [tab, setTab] = useState("rekap");
   const [versi, setVersi] = useState(0); // naik setelah jadwal disimpan → rekap dimuat ulang
+  const [jaringanTampil, setJaringanTampil] = useState(TAMPILKAN_JARINGAN_ABSEN);
+
+  // Bila pembatasan WiFi terlanjur aktif, tab tetap ditampilkan agar admin bisa mematikannya.
+  useEffect(() => {
+    if (TAMPILKAN_JARINGAN_ABSEN) return;
+    let aktif = true;
+    api
+      .get("/pengaturan/absen")
+      .then(({ data: d }) => aktif && d.aktif && setJaringanTampil(true))
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
   useEffect(() => {
     let aktif = true;
@@ -87,7 +105,7 @@ export default function RekapPresensi() {
       items={[
         { value: "rekap", label: "Rekap & Denda" },
         { value: "jadwal", label: "Jadwal Shift" },
-        { value: "jaringan", label: "Jaringan Absen" },
+        ...(jaringanTampil ? [{ value: "jaringan", label: "Jaringan Absen" }] : []),
       ]}
     />
   );
@@ -98,9 +116,11 @@ export default function RekapPresensi() {
       <div hidden={tab !== "jadwal"}>
         <JadwalShift onTersimpan={() => setVersi((v) => v + 1)} />
       </div>
-      <div hidden={tab !== "jaringan"}>
-        <JaringanAbsen />
-      </div>
+      {jaringanTampil && (
+        <div hidden={tab !== "jaringan"}>
+          <JaringanAbsen />
+        </div>
+      )}
       <div hidden={tab !== "rekap"} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-kmc-muted">

@@ -64,12 +64,12 @@ export default function TukarPoinPage() {
         <Link to="/poin" aria-label="Kembali" className="rounded-lg p-1 text-kmc-muted hover:bg-kmc-surface2">
           <ArrowLeft size={20} />
         </Link>
-        <h1 className="text-xl font-bold">Tukar Poin</h1>
+        <h1 className="text-xl font-bold lg:text-3xl">Tukar Poin</h1>
       </div>
       <p className="rounded-2xl bg-kmc-acc/10 px-4 py-3 text-sm">
         Saldo kamu: <span className="font-bold text-kmc-acc">{saldo === null ? "…" : `${saldo.toLocaleString("id-ID")} poin`}</span>
       </p>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
         {["semua", "voucher", "menu_gratis", "event"].map((j) => (
           <button
             key={j}
@@ -86,12 +86,12 @@ export default function TukarPoinPage() {
       {tampil.length === 0 ? (
         <p className="py-10 text-center text-sm text-kmc-muted2">Belum ada reward yang bisa ditukar.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-3 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           {tampil.map((r) => {
             const kurang = saldo !== null ? r.poin_dibutuhkan - saldo : 0;
             return (
-              <li key={r.id_reward} className="rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4">
-                <div className="flex items-start gap-3">
+              <li key={r.id_reward} className="rounded-2xl border border-kmc-border bg-kmc-surface/70 p-4 lg:flex lg:flex-col">
+                <div className="flex items-start gap-3 lg:flex-1">
                   <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-kmc-acc/15 text-kmc-acc">
                     {r.jenis_reward === "event" ? <Ticket size={20} /> : <Gift size={20} />}
                   </span>

@@ -17,7 +17,7 @@ export const MENU_INTERNAL = {
   ],
   kasir: [
     { to: "/kasir", label: "POS", icon: Store, sub: "Buat pesanan dan proses pembayaran" },
-    { to: "/kasir/transaksi", label: "Transaksi", icon: ReceiptText, sub: "Transaksi hari ini" },
+    { to: "/kasir/transaksi", label: "Transaksi", icon: ReceiptText, sub: "Transaksi per tanggal" },
     { to: "/kasir/presensi", label: "Presensi", icon: Clock, sub: "Absen masuk dan pulang" },
   ],
   staff_operasional: [

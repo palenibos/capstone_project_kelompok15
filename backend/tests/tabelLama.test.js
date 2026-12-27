@@ -11,18 +11,18 @@ test("11 pengguna dengan role baru: 1 admin, 2 kasir, 3 staff, 5 customer", asyn
   expect([hitung("admin"), hitung("kasir"), hitung("staff_operasional"), hitung("customer")]).toEqual([1, 2, 3, 5]);
 });
 
-test("4 kategori dan 8 menu kopi, semua tersedia", async () => {
-  expect((await Category.findAll()).map((c) => c.name)).toEqual(["Kopi", "Non-Kopi", "Makanan", "Snack"]);
+test("4 kategori dan 12 menu, semua tersedia", async () => {
+  expect((await Category.findAll()).map((c) => c.name)).toEqual(["Espresso Based", "Manual Brew", "Artisan Coffee & Non-Coffee", "Camilan"]);
   const menu = await Cuisine.findAll();
-  expect(menu).toHaveLength(8);
+  expect(menu).toHaveLength(12);
   expect(menu.every((m) => m.isAvailable === true)).toBe(true);
-  expect(menu.find((m) => m.name === "Kopi Susu Gula Aren").price).toBe(22000);
+  expect(menu.find((m) => m.name === "Kopi Kenangan Mantan (Signature)").price).toBe(24000);
 });
 
-test("GET /menu membalas 8 menu", async () => {
+test("GET /menu membalas 12 menu", async () => {
   const res = await request(app).get("/menu");
   expect(res.status).toBe(200);
-  expect(res.body).toHaveLength(8);
+  expect(res.body).toHaveLength(12);
 });
 
 test("migration pemetaan role mengubah role lama", async () => {

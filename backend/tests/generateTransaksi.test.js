@@ -1,7 +1,7 @@
 const generateTransaksi = require("../helpers/generateTransaksi");
 const menu = [
-  { id: 1, name: "Kopi Susu Gula Aren", price: 22000 }, { id: 2, name: "Americano", price: 20000 },
-  { id: 3, name: "Cookies Cokelat", price: 15000 },
+  { id: 1, name: "Kopi Kenangan Mantan (Signature)", price: 24000 }, { id: 2, name: "Americano / Long Black", price: 20000 },
+  { id: 3, name: "Tahu Aci", price: 18000 },
 ];
 // 2026-11-23 15:00 WIB = 08:00 UTC
 const dasar = { hari: 14, acuan: new Date("2026-11-23T08:00:00Z"), menu, pelangganIds: [1, 2, 3],

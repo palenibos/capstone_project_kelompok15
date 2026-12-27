@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Coffee } from "lucide-react";
+import LogoKafe from "./LogoKafe";
 
 // Bingkai halaman Login dan Daftar.
 export default function AuthShell({ title, subtitle, children, footer }) {
@@ -7,9 +7,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-kmc-bg1 via-[#260506] to-kmc-bg2 px-4 py-10 font-poppins text-white">
       <div className="w-full max-w-md">
         <Link to="/" className="mx-auto mb-7 flex w-fit items-center gap-3">
-          <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-kmc-acc text-kmc-on shadow-lg shadow-kmc-acc/25">
-            <Coffee size={24} strokeWidth={2.4} />
-          </span>
+          <LogoKafe className="size-12" />
           <span className="leading-tight">
             <span className="block text-lg font-bold">Kosan Mantan</span>
             <span className="block text-xs font-medium tracking-[0.25em] text-kmc-acc uppercase">Coffee</span>

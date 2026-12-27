@@ -32,54 +32,55 @@ afterAll(async () => {
   await sequelize.close();
 });
 
+// Churros memakai 5 pcs per porsi: 17 pcs = 3 porsi, 5 pcs = 1 porsi.
 test("GET /menu menyertakan sisa porsi berdasarkan stok bahan", async () => {
-  await setStok("Croissant Beku", 3);
+  await setStok("Churros Beku", 17);
   const menu = (await request(app).get("/menu")).body;
-  expect(menu.find((m) => m.name === "Croissant Butter").sisa_porsi).toBe(3);
-  expect(menu.find((m) => m.name === "Cookies Cokelat").sisa_porsi).toBe(60);
-  const detail = (await request(app).get(`/menu/${await idMenu("Croissant Butter")}`)).body;
+  expect(menu.find((m) => m.name === "Churros").sisa_porsi).toBe(3);
+  expect(menu.find((m) => m.name === "Tahu Aci").sisa_porsi).toBe(50);
+  const detail = (await request(app).get(`/menu/${await idMenu("Churros")}`)).body;
   expect(detail.sisa_porsi).toBe(3);
 });
 
 test("pesanan melebihi sisa porsi ditolak; tepat sisa porsi diterima", async () => {
-  await setStok("Croissant Beku", 3);
-  const lebih = await pesan([["Croissant Butter", 5]]);
-  expect([lebih.status, lebih.body.message]).toEqual([400, "Croissant Butter hanya tersisa 3 porsi"]);
-  expect((await pesan([["Croissant Butter", 3]])).status).toBe(201);
+  await setStok("Churros Beku", 17);
+  const lebih = await pesan([["Churros", 5]]);
+  expect([lebih.status, lebih.body.message]).toEqual([400, "Churros hanya tersisa 3 porsi"]);
+  expect((await pesan([["Churros", 3]])).status).toBe(201);
 });
 
 test("bahan yang dipakai beberapa menu dijumlahkan", async () => {
   await setStok("Cup 16oz", 3);
-  expect((await pesan([["Kopi Susu Gula Aren", 2]])).status).toBe(201);
-  const gabung = await pesan([["Kopi Susu Gula Aren", 2], ["Americano", 2]]);
+  expect((await pesan([["Kopi Kenangan Mantan (Signature)", 2]])).status).toBe(201);
+  const gabung = await pesan([["Kopi Kenangan Mantan (Signature)", 2], ["Americano / Long Black", 2]]);
   expect([gabung.status, gabung.body.message]).toEqual([400, "Stok Cup 16oz tidak cukup untuk seluruh pesanan ini"]);
 });
 
 test("menu yang sama di dua baris (catatan berbeda) dihitung bersama", async () => {
-  await setStok("Croissant Beku", 3);
+  await setStok("Churros Beku", 17);
   const res = await request(app).post("/pesanan").set(auth(customer)).send({
     jenis_pesanan: "dine_in",
     items: [
-      { id_menu: await idMenu("Croissant Butter"), jumlah: 2, catatan_item: "hangat" },
-      { id_menu: await idMenu("Croissant Butter"), jumlah: 2 },
+      { id_menu: await idMenu("Churros"), jumlah: 2, catatan_item: "hangat" },
+      { id_menu: await idMenu("Churros"), jumlah: 2 },
     ],
   });
-  expect([res.status, res.body.message]).toEqual([400, "Croissant Butter hanya tersisa 3 porsi"]);
+  expect([res.status, res.body.message]).toEqual([400, "Churros hanya tersisa 3 porsi"]);
 });
 
 test("POS kasir juga dicek", async () => {
-  await setStok("Croissant Beku", 1);
+  await setStok("Churros Beku", 5);
   const res = await request(app).post("/pos/transaksi").set(auth(kasir))
-    .send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Croissant Butter"), jumlah: 2 }], pembayaran: { metode: "qris" } });
-  expect([res.status, res.body.message]).toEqual([400, "Croissant Butter hanya tersisa 1 porsi"]);
+    .send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Churros"), jumlah: 2 }], pembayaran: { metode: "qris" } });
+  expect([res.status, res.body.message]).toEqual([400, "Churros hanya tersisa 1 porsi"]);
 });
 
 test("pembayaran pesanan website dicek ulang bila stok berkurang sejak dipesan", async () => {
-  await setStok("Croissant Beku", 3);
-  const p = (await pesan([["Croissant Butter", 2]])).body;
-  await setStok("Croissant Beku", 1);
+  await setStok("Churros Beku", 17);
+  const p = (await pesan([["Churros", 2]])).body;
+  await setStok("Churros Beku", 5);
   const res = await request(app).post(`/pos/transaksi/${p.id_transaksi}/bayar`).set(auth(kasir)).send({ metode: "qris" });
-  expect([res.status, res.body.message]).toEqual([400, "Croissant Butter hanya tersisa 1 porsi"]);
+  expect([res.status, res.body.message]).toEqual([400, "Churros hanya tersisa 1 porsi"]);
   const [t] = await q(`SELECT status_pesanan FROM transaksi WHERE id_transaksi=:id`, { id: p.id_transaksi });
   expect(t.status_pesanan).toBe("menunggu_pembayaran");
 });

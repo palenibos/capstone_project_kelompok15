@@ -112,34 +112,34 @@ test("bila ada hasil analitik, dashboard menampilkannya mulai hari ini", async (
            SELECT CASE WHEN g::date = :ev THEN :idev END, g::date, 120, 4000000, now(), now(), now()
            FROM generate_series(:awal::date - 1, :awal::date + 30, '1 day') g`, { awal: hariIni, ev: ev.tgl, idev: ev.id_event });
   await q(`INSERT INTO forecast_bahan(id_forecast, id_bahan, perkiraan_kebutuhan, "createdAt", "updatedAt")
-           SELECT f.id_forecast, b.id_bahan, CASE WHEN b.nama_bahan = 'Sirup Pandan' THEN 100.25 ELSE 100 END, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Pandan')`);
+           SELECT f.id_forecast, b.id_bahan, CASE WHEN b.nama_bahan = 'Sirup Hazelnut' THEN 100.25 ELSE 100 END, now(), now() FROM hasil_forecasting f CROSS JOIN bahan_baku b WHERE b.nama_bahan IN ('Susu Segar','Sirup Hazelnut')`);
 
   const res = await request(app).get("/dashboard").set(auth(admin));
   expect(res.body.prediksi_menu.items).toHaveLength(5);
-  expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(108);
+  expect(res.body.prediksi_menu.items[0].perkiraan_porsi).toBe(112);
   expect(res.body.prediksi_menu.diperbarui).not.toBeNull();
   // Baris kemarin dan hari ke-31 dibuang: 30 hari mulai hari ini.
   expect(res.body.forecasting).toHaveLength(30);
   expect([res.body.forecasting[0].tanggal, res.body.forecasting.at(-1).tanggal]).toEqual([hariIni, tanggalWib(29)]);
   expect(res.body.forecasting.find((f) => f.tanggal === ev.tgl)?.event).toBe(ev.nama_event);
-  const pandan = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Pandan");
+  const hazelnut = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Sirup Hazelnut");
   // 7 hari × 100,25 ml = 701,75 -> dibulatkan ke atas menjadi 702 (tidak menampilkan pecahan pcs/gram)
-  expect(pandan).toMatchObject({ kebutuhan: 702, stok_saat_ini: 400, status: "restok" });
+  expect(hazelnut).toMatchObject({ kebutuhan: 702, stok_saat_ini: 400, status: "restok" });
   const susu = res.body.kebutuhan_bahan.find((b) => b.nama_bahan === "Susu Segar");
   expect(susu.status).toBe("cukup");
 });
 
-test("evaluasi model terbaru (MAE, RMSE, MAPE) ikut tampil di dashboard", async () => {
-  const sisip = (waktu, model, mae, mape) =>
-    q(`INSERT INTO evaluasi_model(model, algoritma, mae, rmse, mape, jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada, "createdAt", "updatedAt")
-       VALUES (:model, 'Random Forest', :mae, :mae * 1.3, :mape, 72, 18, '2026-09-01', '2026-11-30', :waktu, now(), now())`, { waktu, model, mae, mape });
-  await sisip("2026-12-01T16:30:00Z", "forecast_transaksi", 99, 50);
-  await sisip("2026-12-02T16:30:00Z", "prediksi_menu", 2.5, null);
-  await sisip("2026-12-02T16:30:00Z", "forecast_transaksi", 9.25, 7.4);
+test("evaluasi model terbaru (MAE, RMSE, MAPE, MAPE pembanding) ikut tampil di dashboard", async () => {
+  const sisip = (waktu, model, mae, mape, pembanding = null) =>
+    q(`INSERT INTO evaluasi_model(model, algoritma, mae, rmse, mape, mape_pembanding, jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada, "createdAt", "updatedAt")
+       VALUES (:model, 'Random Forest', :mae, :mae * 1.3, :mape, :pembanding, 72, 18, '2026-09-01', '2026-11-30', :waktu, now(), now())`, { waktu, model, mae, mape, pembanding });
+  await sisip("2026-12-01T16:30:00Z", "forecast_transaksi", 99, 50, 60);
+  await sisip("2026-12-02T16:30:00Z", "prediksi_menu", 2.5, null, null);
+  await sisip("2026-12-02T16:30:00Z", "forecast_transaksi", 9.25, 7.4, 14.33);
   const { evaluasi_model } = (await request(app).get("/dashboard").set(auth(admin))).body;
   expect(new Date(evaluasi_model.diperbarui).toISOString()).toBe("2026-12-02T16:30:00.000Z");
   expect(evaluasi_model.items).toEqual([
-    { model: "prediksi_menu", algoritma: "Random Forest", mae: 2.5, rmse: 3.25, mape: null, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
-    { model: "forecast_transaksi", algoritma: "Random Forest", mae: 9.25, rmse: 12.03, mape: 7.4, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
+    { model: "prediksi_menu", algoritma: "Random Forest", mae: 2.5, rmse: 3.25, mape: null, mape_pembanding: null, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
+    { model: "forecast_transaksi", algoritma: "Random Forest", mae: 9.25, rmse: 12.03, mape: 7.4, mape_pembanding: 14.33, jumlah_latih: 72, jumlah_uji: 18, data_mulai: "2026-09-01", data_selesai: "2026-11-30" },
   ]);
 });
