@@ -1,132 +1,187 @@
 [
   {
-    "menu": "Kopi Susu Gula Aren",
-    "bahan": "Biji Kopi Arabika",
+    "menu": "Kopi Kenangan Mantan (Signature)",
+    "bahan": "Biji Kopi House Blend",
     "jumlah_pakai": 18
   },
   {
-    "menu": "Kopi Susu Gula Aren",
+    "menu": "Kopi Kenangan Mantan (Signature)",
     "bahan": "Susu Segar",
     "jumlah_pakai": 150
   },
   {
-    "menu": "Kopi Susu Gula Aren",
+    "menu": "Kopi Kenangan Mantan (Signature)",
     "bahan": "Gula Aren Cair",
     "jumlah_pakai": 30
   },
   {
-    "menu": "Kopi Susu Gula Aren",
+    "menu": "Kopi Kenangan Mantan (Signature)",
     "bahan": "Cup 16oz",
     "jumlah_pakai": 1
   },
   {
-    "menu": "Kopi Susu Gula Aren",
+    "menu": "Kopi Kenangan Mantan (Signature)",
     "bahan": "Es Batu",
     "jumlah_pakai": 150
   },
   {
-    "menu": "Caffe Latte",
-    "bahan": "Biji Kopi Arabika",
+    "menu": "Americano / Long Black",
+    "bahan": "Biji Kopi House Blend",
     "jumlah_pakai": 18
   },
   {
-    "menu": "Caffe Latte",
-    "bahan": "Susu Segar",
-    "jumlah_pakai": 200
-  },
-  {
-    "menu": "Caffe Latte",
+    "menu": "Americano / Long Black",
     "bahan": "Cup 16oz",
     "jumlah_pakai": 1
   },
   {
-    "menu": "Americano",
-    "bahan": "Biji Kopi Arabika",
-    "jumlah_pakai": 18
-  },
-  {
-    "menu": "Americano",
-    "bahan": "Cup 16oz",
-    "jumlah_pakai": 1
-  },
-  {
-    "menu": "Americano",
+    "menu": "Americano / Long Black",
     "bahan": "Es Batu",
     "jumlah_pakai": 150
   },
   {
-    "menu": "Es Kopi Pandan",
-    "bahan": "Biji Kopi Arabika",
+    "menu": "Flavour Americano",
+    "bahan": "Biji Kopi House Blend",
     "jumlah_pakai": 18
   },
   {
-    "menu": "Es Kopi Pandan",
+    "menu": "Flavour Americano",
+    "bahan": "Sirup Buah",
+    "jumlah_pakai": 30
+  },
+  {
+    "menu": "Flavour Americano",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Flavour Americano",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Jiwa Mantan Pisang",
+    "bahan": "Biji Kopi House Blend",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Jiwa Mantan Pisang",
     "bahan": "Susu Segar",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "Jiwa Mantan Pisang",
+    "bahan": "Sirup Pisang",
+    "jumlah_pakai": 25
+  },
+  {
+    "menu": "Jiwa Mantan Pisang",
+    "bahan": "Cup 16oz",
+    "jumlah_pakai": 1
+  },
+  {
+    "menu": "Jiwa Mantan Pisang",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 150
+  },
+  {
+    "menu": "V60 Single Origin Nusantara",
+    "bahan": "Biji Kopi Single Origin",
+    "jumlah_pakai": 15
+  },
+  {
+    "menu": "Japanese Iced Coffee",
+    "bahan": "Biji Kopi Single Origin",
+    "jumlah_pakai": 18
+  },
+  {
+    "menu": "Japanese Iced Coffee",
+    "bahan": "Es Batu",
     "jumlah_pakai": 120
   },
   {
-    "menu": "Es Kopi Pandan",
-    "bahan": "Sirup Pandan",
-    "jumlah_pakai": 25
+    "menu": "Caramel Macchiato Velvet",
+    "bahan": "Biji Kopi House Blend",
+    "jumlah_pakai": 18
   },
   {
-    "menu": "Es Kopi Pandan",
+    "menu": "Caramel Macchiato Velvet",
+    "bahan": "Susu Segar",
+    "jumlah_pakai": 180
+  },
+  {
+    "menu": "Caramel Macchiato Velvet",
+    "bahan": "Saus Karamel",
+    "jumlah_pakai": 20
+  },
+  {
+    "menu": "Caramel Macchiato Velvet",
     "bahan": "Cup 16oz",
     "jumlah_pakai": 1
   },
   {
-    "menu": "Es Kopi Pandan",
-    "bahan": "Es Batu",
-    "jumlah_pakai": 150
+    "menu": "Dark Choco Hazelnut",
+    "bahan": "Bubuk Cokelat",
+    "jumlah_pakai": 25
   },
   {
-    "menu": "Matcha Latte",
-    "bahan": "Bubuk Matcha",
-    "jumlah_pakai": 10
-  },
-  {
-    "menu": "Matcha Latte",
+    "menu": "Dark Choco Hazelnut",
     "bahan": "Susu Segar",
     "jumlah_pakai": 200
   },
   {
-    "menu": "Matcha Latte",
+    "menu": "Dark Choco Hazelnut",
+    "bahan": "Sirup Hazelnut",
+    "jumlah_pakai": 15
+  },
+  {
+    "menu": "Dark Choco Hazelnut",
     "bahan": "Cup 16oz",
     "jumlah_pakai": 1
   },
   {
-    "menu": "Matcha Latte",
+    "menu": "Dark Choco Hazelnut",
     "bahan": "Es Batu",
     "jumlah_pakai": 100
   },
   {
-    "menu": "Red Velvet Latte",
-    "bahan": "Bubuk Red Velvet",
-    "jumlah_pakai": 25
+    "menu": "Mariposa",
+    "bahan": "Sirup Mariposa",
+    "jumlah_pakai": 30
   },
   {
-    "menu": "Red Velvet Latte",
+    "menu": "Mariposa",
     "bahan": "Susu Segar",
-    "jumlah_pakai": 200
-  },
-  {
-    "menu": "Red Velvet Latte",
-    "bahan": "Cup 16oz",
-    "jumlah_pakai": 1
-  },
-  {
-    "menu": "Red Velvet Latte",
-    "bahan": "Es Batu",
     "jumlah_pakai": 100
   },
   {
-    "menu": "Croissant Butter",
-    "bahan": "Croissant Beku",
-    "jumlah_pakai": 1
+    "menu": "Mariposa",
+    "bahan": "Es Batu",
+    "jumlah_pakai": 120
   },
   {
-    "menu": "Cookies Cokelat",
-    "bahan": "Adonan Cookies",
-    "jumlah_pakai": 1
+    "menu": "Tahu Aci",
+    "bahan": "Tahu Aci Beku",
+    "jumlah_pakai": 8
+  },
+  {
+    "menu": "Tahu Aci",
+    "bahan": "Saus Sambal",
+    "jumlah_pakai": 30
+  },
+  {
+    "menu": "Tahu Bakso",
+    "bahan": "Tahu Bakso Beku",
+    "jumlah_pakai": 6
+  },
+  {
+    "menu": "Tahu Bakso",
+    "bahan": "Saus Sambal",
+    "jumlah_pakai": 30
+  },
+  {
+    "menu": "Churros",
+    "bahan": "Churros Beku",
+    "jumlah_pakai": 5
   }
 ]

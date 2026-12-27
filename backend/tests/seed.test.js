@@ -5,10 +5,10 @@ const hitung = async (sql) => Number((await sequelize.query(sql))[0][0].n);
 test("jumlah data master", async () => {
   expect(await hitung(`SELECT count(*) n FROM karyawan`)).toBe(5);
   expect(await hitung(`SELECT count(*) n FROM pelanggan`)).toBe(5);
-  expect(await hitung(`SELECT count(*) n FROM bahan_baku`)).toBe(10);
+  expect(await hitung(`SELECT count(*) n FROM bahan_baku`)).toBe(16);
   expect(await hitung(`SELECT count(*) n FROM reward`)).toBe(4);
   expect(await hitung(`SELECT count(*) n FROM event`)).toBe(8);
-  expect(await hitung(`SELECT count(*) n FROM riwayat_stok WHERE jenis_perubahan='masuk'`)).toBe(10);
+  expect(await hitung(`SELECT count(*) n FROM riwayat_stok WHERE jenis_perubahan='masuk'`)).toBe(16);
 });
 
 test("dua bahan di bawah stok minimum, semua menu punya resep", async () => {
@@ -35,5 +35,5 @@ test("transaksi baru setelah seed mendapat id berikutnya (sequence disetel)", as
 });
 
 test("menu yang pernah terjual tidak bisa dihapus (riwayat penjualan terlindungi)", async () => {
-  await expect(sequelize.query(`DELETE FROM "Cuisines" WHERE name='Kopi Susu Gula Aren'`)).rejects.toThrow();
+  await expect(sequelize.query(`DELETE FROM "Cuisines" WHERE name='Kopi Kenangan Mantan (Signature)'`)).rejects.toThrow();
 });

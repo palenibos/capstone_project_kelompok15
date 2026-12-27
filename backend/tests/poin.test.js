@@ -52,10 +52,10 @@ describe("akumulasi poin", () => {
     const sebelum = await saldo("salsa@gmail.com");
     const res = await request(app).post("/pos/transaksi").set(auth(kasir)).send({
       jenis_pesanan: "dine_in", no_hp: "081300000002",
-      items: [{ id_menu: await idMenu("Kopi Susu Gula Aren"), jumlah: 2 }, { id_menu: await idMenu("Cookies Cokelat"), jumlah: 1 }],
+      items: [{ id_menu: await idMenu("Kopi Kenangan Mantan (Signature)"), jumlah: 2 }, { id_menu: await idMenu("Tahu Aci"), jumlah: 1 }],
       pembayaran: { metode: "qris" },
     });
-    expect(res.body.total).toBe(64900);
+    expect(res.body.total).toBe(72600);
     expect(await saldo("salsa@gmail.com")).toBe(sebelum + 2);
     const [r] = await q(`SELECT jenis_aktivitas, jumlah_poin FROM riwayat_poin WHERE id_transaksi=:id`, { id: res.body.id_transaksi });
     expect(r).toEqual({ jenis_aktivitas: "transaksi", jumlah_poin: 2 });
@@ -64,7 +64,7 @@ describe("akumulasi poin", () => {
   });
 
   test("transaksi tanpa customer tidak menghasilkan poin", async () => {
-    const res = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Caffe Latte"), jumlah: 4 }], pembayaran: { metode: "qris" } });
+    const res = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Caramel Macchiato Velvet"), jumlah: 4 }], pembayaran: { metode: "qris" } });
     expect(await q(`SELECT 1 FROM riwayat_poin WHERE id_transaksi=:id`, { id: res.body.id_transaksi })).toHaveLength(0);
     expect((await request(app).get(`/pos/transaksi/${res.body.id_transaksi}/struk`).set(auth(kasir))).body.poin_didapat).toBe(0);
   });
@@ -130,31 +130,31 @@ describe("voucher saat checkout", () => {
   });
 
   test("pesanan website dengan voucher: PBJT dihitung setelah potongan", async () => {
-    const res = await pesanWeb(rizky, [["Kopi Susu Gula Aren", 2]], kode);
+    const res = await pesanWeb(rizky, [["Kopi Kenangan Mantan (Signature)", 2]], kode);
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ subtotal: 44000, potongan_voucher: 10000, pajak_pbjt: 3400, total: 37400, voucher: { kode_voucher: kode } });
-    const lagi = await pesanWeb(rizky, [["Americano", 1]], kode);
+    expect(res.body).toMatchObject({ subtotal: 48000, potongan_voucher: 10000, pajak_pbjt: 3800, total: 41800, voucher: { kode_voucher: kode } });
+    const lagi = await pesanWeb(rizky, [["Americano / Long Black", 1]], kode);
     expect([lagi.status, lagi.body.message]).toEqual([400, "Voucher sedang dipakai pesanan lain"]);
 
     const bayar = await request(app).post(`/pos/transaksi/${res.body.id_transaksi}/bayar`).set(auth(kasir)).send({ metode: "qris" });
     expect(bayar.status).toBe(200);
     expect((await q(`SELECT status_penukaran FROM penukaran_poin WHERE kode_voucher=:kode`, { kode }))[0].status_penukaran).toBe("terpakai");
-    const pakaiLagi = await pesanWeb(rizky, [["Americano", 1]], kode);
+    const pakaiLagi = await pesanWeb(rizky, [["Americano / Long Black", 1]], kode);
     expect([pakaiLagi.status, pakaiLagi.body.message]).toEqual([400, "Voucher sudah terpakai"]);
   });
 
   test("pesanan dibatalkan: voucher bisa dipakai lagi", async () => {
     const k = (await tukar(rizky, "Potongan Rp10.000")).body.kode_voucher;
-    const p = (await pesanWeb(rizky, [["Americano", 1]], k)).body;
+    const p = (await pesanWeb(rizky, [["Americano / Long Black", 1]], k)).body;
     await request(app).patch(`/pos/transaksi/${p.id_transaksi}/status`).set(auth(kasir)).send({ status: "batal" });
-    expect((await pesanWeb(rizky, [["Americano", 1]], k)).status).toBe(201);
+    expect((await pesanWeb(rizky, [["Americano / Long Black", 1]], k)).status).toBe(201);
   });
 
   test("potongan tidak melebihi subtotal", async () => {
     await q(`UPDATE reward SET nilai_potongan=50000 WHERE nama_reward='Potongan Rp10.000'`);
     const k = (await tukar(rizky, "Potongan Rp10.000")).body.kode_voucher;
-    const res = await pesanWeb(rizky, [["Cookies Cokelat", 1]], k);
-    expect(res.body).toMatchObject({ subtotal: 15000, potongan_voucher: 15000, pajak_pbjt: 0, total: 0 });
+    const res = await pesanWeb(rizky, [["Tahu Aci", 1]], k);
+    expect(res.body).toMatchObject({ subtotal: 18000, potongan_voucher: 18000, pajak_pbjt: 0, total: 0 });
   });
 
   test.each([
@@ -162,14 +162,14 @@ describe("voucher saat checkout", () => {
     ["kode asal", async () => "KMC-ZZZZ", "Voucher tidak ditemukan"],
     ["voucher event", async () => (await tukar(rizky, "Tiket Live Music Jumat")).body.kode_voucher, "Voucher event tidak dapat dipakai sebagai potongan belanja"],
   ])("voucher %s ditolak", async (_, buatKode, pesan) => {
-    const res = await pesanWeb(rizky, [["Americano", 1]], await buatKode());
+    const res = await pesanWeb(rizky, [["Americano / Long Black", 1]], await buatKode());
     expect([res.status, res.body.message]).toEqual([400, pesan]);
   });
 
   test("voucher kedaluwarsa ditolak dan statusnya berubah", async () => {
     const k = (await tukar(rizky, "Potongan Rp25.000")).body.kode_voucher;
     await q(`UPDATE reward SET berlaku_hingga=:t WHERE nama_reward='Potongan Rp25.000'`, { t: tanggalWib(-1) });
-    const res = await pesanWeb(rizky, [["Americano", 1]], k);
+    const res = await pesanWeb(rizky, [["Americano / Long Black", 1]], k);
     expect([res.status, res.body.message]).toEqual([400, "Voucher sudah kedaluwarsa"]);
     expect((await q(`SELECT status_penukaran FROM penukaran_poin WHERE kode_voucher=:k`, { k }))[0].status_penukaran).toBe("kedaluwarsa");
   });
@@ -178,10 +178,10 @@ describe("voucher saat checkout", () => {
     const k = (await tukar(rizky, "Potongan Rp10.000")).body.kode_voucher;
     const cek = await request(app).post("/pos/voucher/cek").set(auth(kasir)).send({ kode_voucher: k.toLowerCase() });
     expect(cek.body).toMatchObject({ kode_voucher: k, nama_reward: "Potongan Rp10.000", pelanggan: { nama: "Rizky Ramadhan" } });
-    const salah = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", no_hp: "081300000002", kode_voucher: k, items: [{ id_menu: await idMenu("Americano"), jumlah: 1 }], pembayaran: { metode: "qris" } });
+    const salah = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", no_hp: "081300000002", kode_voucher: k, items: [{ id_menu: await idMenu("Americano / Long Black"), jumlah: 1 }], pembayaran: { metode: "qris" } });
     expect([salah.status, salah.body.message]).toEqual([400, "Voucher bukan milik customer ini"]);
-    const ok = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", kode_voucher: k, items: [{ id_menu: await idMenu("Caffe Latte"), jumlah: 2 }], pembayaran: { metode: "tunai", nominal_bayar: 50000 } });
-    expect(ok.body).toMatchObject({ subtotal: 54000, potongan_voucher: 50000, pelanggan: { nama: "Rizky Ramadhan" } });
+    const ok = await request(app).post("/pos/transaksi").set(auth(kasir)).send({ jenis_pesanan: "dine_in", kode_voucher: k, items: [{ id_menu: await idMenu("Caramel Macchiato Velvet"), jumlah: 2 }], pembayaran: { metode: "tunai", nominal_bayar: 50000 } });
+    expect(ok.body).toMatchObject({ subtotal: 58000, potongan_voucher: 50000, pelanggan: { nama: "Rizky Ramadhan" } });
   });
 
   test("POS: tiket event bisa dicek lalu ditandai terpakai, hanya sekali", async () => {
@@ -223,7 +223,7 @@ describe("admin: voucher & reward", () => {
   });
 
   test("tambah, ubah, dan nonaktifkan reward dengan validasi", async () => {
-    const data = { nama_reward: "Gratis Cookies", jenis_reward: "menu_gratis", poin_dibutuhkan: 80, nilai_potongan: 15000, kuota: 25, berlaku_hingga: tanggalWib(30), status_aktif: true };
+    const data = { nama_reward: "Gratis Tahu Aci", jenis_reward: "menu_gratis", poin_dibutuhkan: 80, nilai_potongan: 18000, kuota: 25, berlaku_hingga: tanggalWib(30), status_aktif: true };
     const res = await request(app).post("/reward").set(auth(admin)).send(data);
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ ...data, terpakai: 0, ditukar: 0 });

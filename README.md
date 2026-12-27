@@ -80,7 +80,7 @@ Akun awal ada di `backend/data/users.json`, semuanya berpassword `password123`:
 | Staff operasional | budi@kosanmantan.id, dewi@kosanmantan.id, eko@kosanmantan.id |
 | Customer | rizky@gmail.com, salsa@gmail.com, fajar@gmail.com, nadia@gmail.com, yoga@gmail.com |
 
-Bila memperbarui kode tanpa `db:reset`, jalankan migrasi baru dari folder `backend` dengan `npx sequelize-cli db:migrate`.
+Bila memperbarui kode tanpa `db:reset`, jalankan migrasi baru dari folder `backend` dengan `npx sequelize-cli db:migrate`. Perubahan data contoh (misalnya daftar menu) baru masuk setelah `db:reset`.
 
 ## Pengujian
 

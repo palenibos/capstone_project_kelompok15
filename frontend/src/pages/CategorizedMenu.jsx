@@ -18,7 +18,7 @@ function bacaFavorit() {
   }
 }
 
-// Daftar menu: cari, filter kategori, favorit, grid 2 kolom.
+// Daftar menu: cari, filter kategori, favorit, grid 2 kolom (4 kolom di desktop).
 export default function CategorizedMenu() {
   const [params, setParams] = useSearchParams();
   const [menu, setMenu] = useState([]);
@@ -86,25 +86,27 @@ export default function CategorizedMenu() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Menu</h1>
-      <label className="relative block">
-        <Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-kmc-muted2" />
-        <input
-          value={cari}
-          onChange={(e) => setCari(e.target.value)}
-          placeholder="Cari kopi, matcha, croissant…"
-          aria-label="Cari menu"
-          className="w-full rounded-2xl border border-kmc-border bg-kmc-surface/70 py-3 pr-4 pl-10 text-sm outline-none placeholder:text-kmc-muted2/70 focus:border-kmc-acc"
-        />
-      </label>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">{["Semua", ...kategori, "Favorit"].map(chip)}</div>
+      <div className="space-y-4 lg:flex lg:items-center lg:justify-between lg:space-y-0">
+        <h1 className="text-xl font-bold lg:text-3xl">Menu</h1>
+        <label className="relative block lg:w-96">
+          <Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-kmc-muted2" />
+          <input
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            placeholder="Cari americano, v60, churros…"
+            aria-label="Cari menu"
+            className="w-full rounded-2xl border border-kmc-border bg-kmc-surface/70 py-3 pr-4 pl-10 text-sm outline-none placeholder:text-kmc-muted2/70 focus:border-kmc-acc"
+          />
+        </label>
+      </div>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">{["Semua", ...kategori, "Favorit"].map(chip)}</div>
 
       {memuat ? (
         <p className="py-12 text-center text-sm text-kmc-muted2">Memuat menu…</p>
       ) : tampil.length === 0 ? (
         <p className="py-12 text-center text-sm text-kmc-muted2">{aktif === "Favorit" ? "Belum ada menu favorit. Ketuk ikon hati di menu." : "Menu tidak ditemukan."}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
           {tampil.map((m) => (
             <MenuCard key={m.id} menu={m} favorit={favorit.includes(m.id)} onFavorit={ubahFavorit} onTambah={tambah} />
           ))}

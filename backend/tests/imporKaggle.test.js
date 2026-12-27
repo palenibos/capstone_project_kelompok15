@@ -3,11 +3,11 @@ const path = require("path");
 const imporKaggle = require("../helpers/imporKaggle");
 
 const menu = [
-  { id: 1, name: "Kopi Susu Gula Aren", price: 22000 },
-  { id: 2, name: "Caffe Latte", price: 27000 },
-  { id: 3, name: "Croissant Butter", price: 22000 },
+  { id: 1, name: "Kopi Kenangan Mantan (Signature)", price: 24000 },
+  { id: 2, name: "Caramel Macchiato Velvet", price: 29000 },
+  { id: 3, name: "Churros", price: 20000 },
 ];
-const pemetaan = { "Gourmet brewed coffee": "Kopi Susu Gula Aren", "Barista Espresso": "Caffe Latte", Pastry: "Croissant Butter", Scone: "Croissant Butter" };
+const pemetaan = { "Gourmet brewed coffee": "Kopi Kenangan Mantan (Signature)", "Barista Espresso": "Caramel Macchiato Velvet", Pastry: "Churros", Scone: "Churros" };
 const KEPALA = "transaction_id,transaction_date,transaction_time,transaction_qty,store_id,store_location,product_id,unit_price,product_category,product_type,product_detail";
 const csv = [
   KEPALA,
@@ -25,10 +25,10 @@ const wib = (d) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 19)
 test("baris dengan tanggal dan jam sama digabung menjadi satu transaksi", () => {
   const { transaksi, detail } = imporKaggle(dasar);
   const pertama = detail.filter((d) => d.id_transaksi === transaksi[0].id_transaksi);
-  // Pastry + Scone sama-sama Croissant Butter -> porsinya dijumlahkan
+  // Pastry + Scone sama-sama Churros -> porsinya dijumlahkan
   expect(pertama).toEqual([
-    expect.objectContaining({ id_menu: 1, jumlah: 2, harga_satuan: 22000, subtotal: 44000 }),
-    expect.objectContaining({ id_menu: 3, jumlah: 2, harga_satuan: 22000, subtotal: 44000 }),
+    expect.objectContaining({ id_menu: 1, jumlah: 2, harga_satuan: 24000, subtotal: 48000 }),
+    expect.objectContaining({ id_menu: 3, jumlah: 2, harga_satuan: 20000, subtotal: 40000 }),
   ]);
   expect(transaksi[0]).toMatchObject({ subtotal: 88000, pajak_pbjt: 8800, total: 96800, status_pesanan: "selesai", sumber_pesanan: "kasir" });
 });
@@ -91,5 +91,5 @@ test("dataset di repo: 181 hari, berakhir hari ini, semua menu pemetaan ada di s
   const jam = transaksi.map((t) => Number(wib(t.tanggal_waktu).slice(11, 13)));
   expect(Math.min(...jam)).toBe(8);
   expect(Math.max(...jam)).toBe(22);
-  expect(new Set(detail.map((d) => d.id_menu)).size).toBe(8);
+  expect(new Set(detail.map((d) => d.id_menu)).size).toBe(12);
 });

@@ -24,41 +24,41 @@ test("GET /menu/terlaris membalas 5 menu terlaris 7 hari terakhir", async () => 
   const res = await request(app).get("/menu/terlaris");
   expect(res.status).toBe(200);
   expect(res.body).toHaveLength(5);
-  expect(res.body[0]).toMatchObject({ name: "Kopi Susu Gula Aren" });
+  expect(res.body[0]).toMatchObject({ name: "Kopi Kenangan Mantan (Signature)" });
   expect(res.body[0].terjual).toBeGreaterThan(res.body[4].terjual);
 });
 
 describe("POST /pesanan", () => {
   test("customer memesan: harga dihitung ulang di server, status menunggu pembayaran", async () => {
-    const ksga = await idMenu("Kopi Susu Gula Aren");
-    const cookies = await idMenu("Cookies Cokelat");
+    const kkm = await idMenu("Kopi Kenangan Mantan (Signature)");
+    const tahu = await idMenu("Tahu Aci");
     const res = await request(app).post("/pesanan").set(auth(rizky)).send({
       jenis_pesanan: "take_away",
       catatan: "tanpa sedotan",
       items: [
-        { id_menu: ksga, jumlah: 2, catatan_item: "Dingin · Less sugar", harga_satuan: 1 },
-        { id_menu: cookies, jumlah: 1 },
+        { id_menu: kkm, jumlah: 2, catatan_item: "Dingin · Less sugar", harga_satuan: 1 },
+        { id_menu: tahu, jumlah: 1 },
       ],
     });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       status_pesanan: "menunggu_pembayaran",
       jenis_pesanan: "take_away",
-      subtotal: 59000,
+      subtotal: 66000,
       potongan_voucher: 0,
-      pajak_pbjt: 5900,
-      total: 64900,
+      pajak_pbjt: 6600,
+      total: 72600,
       catatan: "tanpa sedotan",
     });
     expect(res.body.no_transaksi).toBe(`TRX-${String(res.body.id_transaksi).padStart(4, "0")}`);
-    expect(res.body.items[0]).toMatchObject({ nama: "Kopi Susu Gula Aren", jumlah: 2, harga_satuan: 22000, subtotal: 44000, catatan_item: "Dingin · Less sugar" });
+    expect(res.body.items[0]).toMatchObject({ nama: "Kopi Kenangan Mantan (Signature)", jumlah: 2, harga_satuan: 24000, subtotal: 48000, catatan_item: "Dingin · Less sugar" });
     const [t] = await q(`SELECT t.sumber_pesanan, u.email FROM transaksi t JOIN pelanggan p ON p.id_pelanggan=t.id_pelanggan JOIN "Users" u ON u.id=p.id_pengguna WHERE t.id_transaksi=${res.body.id_transaksi}`);
     expect(t).toEqual({ sumber_pesanan: "website", email: "rizky@gmail.com" });
   });
 
   test("tambah pesanan membuat transaksi baru dengan nomor berikutnya", async () => {
-    const a = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Americano"), jumlah: 1 }] });
-    const b = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Americano"), jumlah: 1 }] });
+    const a = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Americano / Long Black"), jumlah: 1 }] });
+    const b = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Americano / Long Black"), jumlah: 1 }] });
     expect(b.body.id_transaksi).toBe(a.body.id_transaksi + 1);
     expect(b.body.no_transaksi).not.toBe(a.body.no_transaksi);
   });
@@ -69,10 +69,10 @@ describe("POST /pesanan", () => {
   });
 
   test("menu yang habis ditolak", async () => {
-    await q(`UPDATE "Cuisines" SET "isAvailable"=false WHERE name='Croissant Butter'`);
-    const res = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Croissant Butter"), jumlah: 1 }] });
-    await q(`UPDATE "Cuisines" SET "isAvailable"=true WHERE name='Croissant Butter'`);
-    expect([res.status, res.body.message]).toEqual([400, "Croissant Butter sedang habis"]);
+    await q(`UPDATE "Cuisines" SET "isAvailable"=false WHERE name='Churros'`);
+    const res = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Churros"), jumlah: 1 }] });
+    await q(`UPDATE "Cuisines" SET "isAvailable"=true WHERE name='Churros'`);
+    expect([res.status, res.body.message]).toEqual([400, "Churros sedang habis"]);
   });
 
   test.each([
@@ -89,11 +89,11 @@ describe("POST /pesanan", () => {
 
 describe("melihat pesanan", () => {
   test("GET /pesanan/:no hanya untuk pemiliknya", async () => {
-    const buat = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Caffe Latte"), jumlah: 1 }] });
+    const buat = await request(app).post("/pesanan").set(auth(rizky)).send({ jenis_pesanan: "dine_in", items: [{ id_menu: await idMenu("Caramel Macchiato Velvet"), jumlah: 1 }] });
     const no = buat.body.no_transaksi;
     const milik = await request(app).get(`/pesanan/${no}`).set(auth(rizky));
     expect(milik.status).toBe(200);
-    expect(milik.body).toMatchObject({ no_transaksi: no, status_pesanan: "menunggu_pembayaran", total: 29700 });
+    expect(milik.body).toMatchObject({ no_transaksi: no, status_pesanan: "menunggu_pembayaran", total: 31900 });
     expect((await request(app).get(`/pesanan/${no}`).set(auth(salsa))).status).toBe(404);
     expect((await request(app).get(`/pesanan/TRX-XYZ`).set(auth(rizky))).status).toBe(404);
   });
