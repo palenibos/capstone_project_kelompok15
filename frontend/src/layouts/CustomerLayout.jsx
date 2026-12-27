@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { CircleUser, Gift, House, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import LogoKafe from "../components/LogoKafe";
+import InfoKafe from "../components/customer/InfoKafe";
 import Avatar from "../components/internal/Avatar";
 import { useKeranjang, hitungTotal } from "../utils/keranjang";
 import { ambilUser } from "../utils/auth";
@@ -21,7 +22,7 @@ export default function CustomerLayout() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-kmc-bg1 to-kmc-bg2 font-poppins text-white">
-      <div className="relative mx-auto min-h-screen max-w-[480px] bg-kmc-bg2/30 sm:border-x sm:border-kmc-border lg:max-w-none lg:border-x-0 lg:bg-transparent">
+      <div className="relative mx-auto min-h-screen max-w-[480px] bg-kmc-bg2/30 sm:border-x sm:border-kmc-border lg:max-w-none lg:flex lg:flex-col lg:border-x-0 lg:bg-transparent">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-kmc-border bg-kmc-bg1/90 px-4 py-3 backdrop-blur lg:px-[max(2rem,calc((100%-72rem)/2+2rem))]">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoKafe className="size-9" />
@@ -62,9 +63,11 @@ export default function CustomerLayout() {
           )}
         </header>
 
-        <main className="px-4 pt-4 pb-28 lg:mx-auto lg:max-w-6xl lg:px-8 lg:pt-8">
+        <main className="px-4 pt-4 pb-28 lg:mx-auto lg:w-full lg:max-w-6xl lg:flex-1 lg:px-8 lg:pt-8">
           <Outlet />
         </main>
+
+        <InfoKafe />
 
         <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-kmc-border bg-kmc-bg1/95 backdrop-blur lg:hidden" aria-label="Navigasi utama">
           <ul className="grid grid-cols-5">

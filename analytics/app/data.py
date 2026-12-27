@@ -92,10 +92,19 @@ def simpan(eng: Engine, hasil: Hasil) -> datetime:
         )
         conn.execute(
             text(
-                """INSERT INTO evaluasi_model (model, algoritma, mae, rmse, mape, jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada, "createdAt", "updatedAt")
-                   VALUES (:model, :algoritma, :mae, :rmse, :mape, :jumlah_latih, :jumlah_uji, :data_mulai, :data_selesai, :dibuat_pada, :createdAt, :updatedAt)"""
+                """INSERT INTO evaluasi_model (model, algoritma, mae, rmse, mape, mape_pembanding, jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada, "createdAt", "updatedAt")
+                   VALUES (:model, :algoritma, :mae, :rmse, :mape, :mape_pembanding, :jumlah_latih, :jumlah_uji, :data_mulai, :data_selesai, :dibuat_pada, :createdAt, :updatedAt)"""
             ),
-            [{**e, "data_mulai": hasil.data_mulai, "data_selesai": hasil.data_selesai, **stempel} for e in hasil.evaluasi],
+            [
+                {
+                    **e,
+                    "mape_pembanding": None if pd.isna(e.get("mape_pembanding")) else e.get("mape_pembanding"),
+                    "data_mulai": hasil.data_mulai,
+                    "data_selesai": hasil.data_selesai,
+                    **stempel,
+                }
+                for e in hasil.evaluasi
+            ],
         )
     return dibuat
 
@@ -104,8 +113,8 @@ def evaluasi_terbaru(eng: Engine) -> dict | None:
     with eng.connect() as conn:
         df = _baca(
             conn,
-            """SELECT model, algoritma, mae::float AS mae, rmse::float AS rmse, mape::float AS mape, jumlah_latih, jumlah_uji,
-                      data_mulai, data_selesai, dibuat_pada
+            """SELECT model, algoritma, mae::float AS mae, rmse::float AS rmse, mape::float AS mape, mape_pembanding::float AS mape_pembanding,
+                      jumlah_latih, jumlah_uji, data_mulai, data_selesai, dibuat_pada
                FROM evaluasi_model WHERE dibuat_pada = (SELECT max(dibuat_pada) FROM evaluasi_model) ORDER BY id_evaluasi""",
         )
     if df.empty:
@@ -113,7 +122,13 @@ def evaluasi_terbaru(eng: Engine) -> dict | None:
     return {
         "dibuat_pada": df["dibuat_pada"].iloc[0].isoformat(),
         "model": [
-            {**r, "mape": None if pd.isna(r["mape"]) else r["mape"], "data_mulai": str(r["data_mulai"]), "data_selesai": str(r["data_selesai"])}
+            {
+                **r,
+                "mape": None if pd.isna(r["mape"]) else r["mape"],
+                "mape_pembanding": None if pd.isna(r["mape_pembanding"]) else r["mape_pembanding"],
+                "data_mulai": str(r["data_mulai"]),
+                "data_selesai": str(r["data_selesai"]),
+            }
             for r in df.drop(columns="dibuat_pada").to_dict("records")
         ],
     }

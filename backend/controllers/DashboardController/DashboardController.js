@@ -83,7 +83,7 @@ class DashboardController {
           { tanggal }
         ),
         pilih(
-          `SELECT model, algoritma, mae::float AS mae, rmse::float AS rmse, mape::float AS mape, jumlah_latih, jumlah_uji,
+          `SELECT model, algoritma, mae::float AS mae, rmse::float AS rmse, mape::float AS mape, mape_pembanding::float AS mape_pembanding, jumlah_latih, jumlah_uji,
                   to_char(data_mulai, 'YYYY-MM-DD') AS data_mulai, to_char(data_selesai, 'YYYY-MM-DD') AS data_selesai, dibuat_pada
            FROM evaluasi_model
            WHERE dibuat_pada = (SELECT max(dibuat_pada) FROM evaluasi_model)

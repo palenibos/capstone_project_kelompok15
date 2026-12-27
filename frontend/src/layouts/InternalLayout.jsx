@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import LogoKafe from "../components/LogoKafe";
 import Avatar from "../components/internal/Avatar";
+import NotifikasiStok from "../components/internal/NotifikasiStok";
 import api from "../utils/axios";
 import { ambilUser, perbaruiUser, hapusSesi, berandaUntuk, LABEL_ROLE } from "../utils/auth";
 import { MENU_INTERNAL } from "./menuInternal";
@@ -117,6 +118,7 @@ export default function InternalLayout() {
           </div>
           <div className="flex items-center gap-4">
             <p className="hidden text-sm text-kmc-muted md:block">{formatTanggal()}</p>
+            {user?.role === "admin" && <NotifikasiStok />}
             <div className="flex items-center gap-2.5">
               <Avatar nama={nama} size={36} />
               <div className="hidden leading-tight sm:block">
