@@ -22,4 +22,5 @@ Catatan:
 - **Harga perkiraan.** Website asli hanya menampilkan enam sajian ini di Beranda tanpa harga. Ganti dengan harga sebenarnya di `backend/data/cuisine.json`, lalu jalankan `npm --prefix backend run db:reset`.
 - **Deskripsi, resep, dan stok bahan.** Deskripsi enam sajian itu ditulis dari posternya. Kategorinya, serta takaran resep dan stok bahan semua menu, adalah perkiraan karena tidak ada di website.
 - **Foto dari website kafe** milik Kosan Mantan Coffee dan dipakai untuk project ini saja; pastikan kafe mengizinkannya. Tulisan promo pada poster Flavour Americano, Mariposa, dan Tahu Aci dihapus; minumannya dan makanannya tidak diubah.
+- **Ikon tab browser** (`frontend/public/favicon.png`) dibuat dari logo di website asli kafe.
 - **Foto Pexels** dipakai karena website asli tidak memuat foto minuman tersebut. Lisensinya bebas dipakai tanpa wajib mencantumkan nama: https://www.pexels.com/license/.
