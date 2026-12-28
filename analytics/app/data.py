@@ -16,7 +16,9 @@ TANGGAL = "(t.tanggal_waktu AT TIME ZONE 'Asia/Jakarta')::date"
 
 @lru_cache
 def engine(nama_database: str | None = None) -> Engine:
-    return create_engine(url_database(nama_database), pool_pre_ping=True)
+    # values_plus_batch: baris-baris INSERT dikirim berkelompok (100 per kiriman), bukan satu per satu. Penting saat
+    # database berjauhan dari service (online), karena setiap kiriman menunggu satu bolak-balik jaringan.
+    return create_engine(url_database(nama_database), pool_pre_ping=True, executemany_mode="values_plus_batch")
 
 
 def _baca(conn, sql: str, **param) -> pd.DataFrame:
@@ -55,22 +57,27 @@ def simpan(eng: Engine, hasil: Hasil) -> datetime:
     dibuat = datetime.now(timezone.utc)
     stempel = {"dibuat_pada": dibuat, "createdAt": dibuat, "updatedAt": dibuat}
     with eng.begin() as conn:
-        id_forecast = {}
-        for baris in hasil.forecasting.to_dict("records"):
-            id_forecast[baris["tanggal"]] = conn.execute(
-                text(
-                    """INSERT INTO hasil_forecasting (id_event, tanggal_prediksi, perkiraan_transaksi, perkiraan_pendapatan, dibuat_pada, "createdAt", "updatedAt")
-                       VALUES (:id_event, :tanggal, :perkiraan_transaksi, :perkiraan_pendapatan, :dibuat_pada, :createdAt, :updatedAt)
-                       RETURNING id_forecast"""
-                ),
+        conn.execute(
+            text(
+                """INSERT INTO hasil_forecasting (id_event, tanggal_prediksi, perkiraan_transaksi, perkiraan_pendapatan, dibuat_pada, "createdAt", "updatedAt")
+                   VALUES (:id_event, :tanggal, :perkiraan_transaksi, :perkiraan_pendapatan, :dibuat_pada, :createdAt, :updatedAt)"""
+            ),
+            [
                 {
                     **baris,
                     "id_event": None if pd.isna(baris["id_event"]) else int(baris["id_event"]),  # pandas menyimpan None sebagai NaN
                     "perkiraan_transaksi": int(baris["perkiraan_transaksi"]),
                     "perkiraan_pendapatan": int(baris["perkiraan_pendapatan"]),
                     **stempel,
-                },
-            ).scalar_one()
+                }
+                for baris in hasil.forecasting.to_dict("records")
+            ],
+        )
+        # Id baris yang baru disimpan, dikenali dari cap waktunya, untuk menghubungkan kebutuhan bahan.
+        tersimpan = conn.execute(
+            text("SELECT tanggal_prediksi, id_forecast FROM hasil_forecasting WHERE dibuat_pada = :dibuat_pada"), {"dibuat_pada": dibuat}
+        )
+        id_forecast = {baris.tanggal_prediksi: baris.id_forecast for baris in tersimpan}
         bahan = [
             {"id_forecast": id_forecast[b["tanggal"]], "id_bahan": int(b["id_bahan"]), "perkiraan_kebutuhan": float(b["perkiraan_kebutuhan"]), **stempel}
             for b in hasil.forecast_bahan.to_dict("records")

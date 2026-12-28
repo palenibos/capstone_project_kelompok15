@@ -93,9 +93,7 @@ Remove-Item Env:DATABASE_URL
    |---|---|
    | `DATABASE_URL` | alamat dari langkah 2 |
    | `ANALYTICS_TOKEN` | kunci dari langkah 1 |
-   | `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` |
 
-   `VERCEL_SUPPORT_LARGE_FUNCTIONS` diperlukan karena paket Python (pandas, scikit-learn) lebih besar dari batas standar Vercel.
 4. Klik **Deploy** dan tunggu selesai.
 5. Salin alamat project, misalnya `https://kosanmantan-analitik.vercel.app`. Buka `alamat/health` di browser. Hasilnya harus `{"status":"ok", ...}`.
 
@@ -193,7 +191,7 @@ Lalu tekan **Perbarui** di Dashboard.
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| Build analitik gagal: *exceeds the maximum function size* | `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` belum diisi di project analitik. Tambahkan, lalu Redeploy |
+| Tombol **Perbarui** atau halaman terasa lama | Server dan database berjauhan. `vercel.json` di `backend` dan `analytics` sudah menetapkan Singapura (`sin1`); pastikan region database Neon juga Singapore |
 | Website tidak bisa login, muncul *Network Error* | `VITE_API_URL` kosong atau salah. Perbaiki di project frontend, lalu **Redeploy**, karena nilai ini dibaca saat build |
 | Dashboard: "Service analitik tidak aktif" | `ANALYTICS_URL` di backend salah. Cek alamatnya bisa membuka `/health` |
 | Dashboard: "ANALYTICS_TOKEN di backend dan di service analitik tidak sama" | Samakan `ANALYTICS_TOKEN` di kedua project, lalu Redeploy keduanya |
