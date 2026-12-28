@@ -166,6 +166,12 @@ describe("deploy (Vercel)", () => {
     }
   });
 
+  // Database online ada di Singapura; bawaan Vercel (Washington) membuat setiap query menyeberang bolak-balik.
+  test("backend dan service analitik berjalan di Singapura, dekat database", () => {
+    expect(require("../vercel.json").regions).toEqual(["sin1"]);
+    expect(require("../../analytics/vercel.json").regions).toEqual(["sin1"]);
+  });
+
   // Jalur Cron mencatat hasil ke console; dibungkam agar keluaran tes tetap bersih.
   beforeEach(() => {
     jest.spyOn(console, "log").mockImplementation(() => {});
